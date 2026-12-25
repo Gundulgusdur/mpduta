@@ -3,9 +3,10 @@ import { waLink } from "@/lib/format";
 /**
  * Tombol WhatsApp melayang — tampil di semua halaman storefront (layout shop).
  * Pola konversi: pembeli grosir sering mau tanya dulu sebelum order.
+ * Nomor dibaca dari profil toko (admin → Toko → Profil Toko), fallback env.
  */
-export function WaFloat() {
-  const waDigits = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
+export function WaFloat({ whatsapp }: { whatsapp?: string }) {
+  const waDigits = (whatsapp || process.env.NEXT_PUBLIC_WHATSAPP || "").replace(/\D/g, "");
   if (!waDigits) return null;
 
   return (

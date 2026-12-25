@@ -2,13 +2,14 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { getHomeContent, getStoreProfile, defaultHomeContent } from "@/lib/admin/settings";
 import { ProductCard, type ProductCardData } from "@/components/product/product-card";
 import { FlashSaleCountdown } from "@/components/product/flash-sale-countdown";
 
 // Route membaca DB saat render (katalog) — blocking render, bukan instant/PPR.
 export const instant = false;
 
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
+const ENV_WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 
 interface HomeVariant {
   id: string;
@@ -138,10 +139,12 @@ export default async function HomePage({ searchParams }: HomeProps) {
   let products: HomeProduct[] = [];
   let vouchers: HomeVoucher[] = [];
   let bundles: HomeBundle[] = [];
+  let home = defaultHomeContent();
+  let whatsapp = ENV_WHATSAPP;
   let dbError = false;
 
   try {
-    const [cats, prods, voucherRows, bundleRows] = await Promise.all([
+    const [cats, prods, voucherRows, bundleRows, homeContent, profile] = await Promise.all([
       prisma.category.findMany({
         include: { _count: { select: { products: true } } },
         orderBy: { name: "asc" },
@@ -180,11 +183,15 @@ export default async function HomePage({ searchParams }: HomeProps) {
         include: { items: { include: { product: { select: { name: true } } } } },
         take: 1,
       }),
+      getHomeContent(),
+      getStoreProfile(),
     ]);
     categories = cats;
     products = prods as unknown as HomeProduct[];
     vouchers = voucherRows as unknown as HomeVoucher[];
     bundles = bundleRows as unknown as HomeBundle[];
+    home = homeContent;
+    whatsapp = profile.whatsapp || ENV_WHATSAPP;
   } catch {
     dbError = true;
   }
@@ -192,7 +199,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const cards = products.map((p) => ({ id: p.id, card: buildCard(p) }));
   const flashCards = cards.filter((c) => c.card.discountPct > 0).slice(0, 8);
   const activeCategory = categories.find((c) => c.slug === kategori);
-  const waDigits = WHATSAPP.replace(/\D/g, "");
+  const waDigits = whatsapp.replace(/\D/g, "");
   const bundle = bundles[0];
 
   return (
@@ -208,15 +215,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
           <p className="relative inline-flex items-center gap-1.5 rounded-full bg-shopee-light px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-shopee">
             <span className="h-1.5 w-1.5 rounded-full bg-shopee" />
-            Toko Resmi · Produksi Sendiri
+            {home.heroBadge}
           </p>
           <h1 className="relative mt-4 max-w-lg text-3xl font-extrabold leading-[1.1] tracking-tight text-neutral-900 sm:text-4xl">
-            Sablon Cup Plastik &amp;{" "}
-            <span className="text-shopee">Packaging Custom</span>
+            {home.heroTitle}{" "}
+            <span className="text-shopee">{home.heroHighlight}</span>
           </h1>
           <p className="relative mt-3 max-w-md text-sm leading-relaxed text-neutral-500">
-            Harga grosir makin murah sesuai jumlah. Desain/logo disepakati via WhatsApp
-            setelah pesanan masuk.
+            {home.heroSubtitle}
           </p>
           <div className="relative mt-6 flex flex-wrap items-center gap-2.5">
             <a
@@ -233,9 +239,9 @@ export default async function HomePage({ searchParams }: HomeProps) {
             </a>
           </div>
           <ul className="relative mt-6 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-neutral-500">
-            <li>✓ Garansi retur 3×24 jam</li>
-            <li>✓ Tier harga transparan</li>
-            <li>✓ Pre-order dengan lead time jelas</li>
+            {home.trustPoints.map((p) => (
+              <li key={p}>✓ {p}</li>
+            ))}
           </ul>
         </div>
 

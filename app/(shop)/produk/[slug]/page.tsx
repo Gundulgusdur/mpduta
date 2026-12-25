@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { BuyBox, type BuyBoxData } from "@/components/product/buy-box";
 import { formatIDR } from "@/lib/format";
+import { getStoreProfile } from "@/lib/admin/settings";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -43,6 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProdukPage({ params }: Props) {
   const { slug } = await params;
   let product = null;
+  const profile = await getStoreProfile();
   try {
     product = await getProduct(slug);
   } catch {
@@ -89,7 +91,7 @@ export default async function ProdukPage({ params }: Props) {
     })),
     tiers: productTiers,
     variantTiers,
-    whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
+    whatsapp: profile.whatsapp || process.env.NEXT_PUBLIC_WHATSAPP || "",
     imageUrl: galleryImages[0] ?? null,
   };
 

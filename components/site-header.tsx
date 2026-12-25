@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { CartBadge } from "@/components/cart/cart-badge";
 
-const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 // Nav strip horizontal — hanya desktop; mobile memakai bottom navigation.
 const NAV_LINKS = [
   { href: "/#kategori", label: "Kategori" },
@@ -12,20 +10,41 @@ const NAV_LINKS = [
   { href: "/pesanan", label: "Cek Pesanan" },
 ];
 
-export function SiteHeader() {
-  const waDigits = WHATSAPP.replace(/\D/g, "");
+interface Props {
+  storeName?: string;
+  tagline?: string;
+  whatsapp?: string;
+  logoUrl?: string;
+}
+
+export function SiteHeader({
+  storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup",
+  tagline = "Cup & Packaging Custom",
+  whatsapp = process.env.NEXT_PUBLIC_WHATSAPP ?? "",
+  logoUrl = "",
+}: Props) {
+  const waDigits = whatsapp.replace(/\D/g, "");
 
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3 md:flex-nowrap">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${STORE_NAME} — beranda`}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-shopee text-lg font-black leading-none text-white shadow-sm">
-            {STORE_NAME.trim().charAt(0).toUpperCase() || "B"}
-          </span>
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${storeName} — beranda`}>
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt=""
+              className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 object-cover"
+            />
+          ) : (
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-shopee text-lg font-black leading-none text-white shadow-sm">
+              {storeName.trim().charAt(0).toUpperCase() || "B"}
+            </span>
+          )}
           <span className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold tracking-tight text-neutral-900">{STORE_NAME}</span>
+            <span className="text-lg font-extrabold tracking-tight text-neutral-900">{storeName}</span>
             <span className="mt-1 text-[10px] font-medium uppercase tracking-widest text-neutral-400">
-              Cup &amp; Packaging Custom
+              {tagline}
             </span>
           </span>
         </Link>

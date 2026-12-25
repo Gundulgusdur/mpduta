@@ -1,7 +1,5 @@
 import Link from "next/link";
 
-const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 const COPYRIGHT_YEAR = 2026;
 
 const LAYANAN = [
@@ -10,8 +8,22 @@ const LAYANAN = [
   { label: "Cara Pesan & Desain", href: "/#produk" },
 ];
 
-export function SiteFooter() {
-  const waDigits = WHATSAPP.replace(/\D/g, "");
+interface Props {
+  storeName?: string;
+  tagline?: string;
+  description?: string;
+  whatsapp?: string;
+  couriers?: string[];
+}
+
+export function SiteFooter({
+  storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup",
+  tagline = "Cup & Packaging Custom",
+  description = "Sablon cup plastik & packaging custom — produksi dalam negeri, harga grosir transparan.",
+  whatsapp = process.env.NEXT_PUBLIC_WHATSAPP ?? "",
+  couriers = ["JNE", "J&T", "SiCepat", "AnterAja", "RajaOngkir"],
+}: Props) {
+  const waDigits = whatsapp.replace(/\D/g, "");
 
   return (
     <footer className="mt-8 border-t border-neutral-200 bg-white">
@@ -19,14 +31,14 @@ export function SiteFooter() {
         <div className="lg:col-span-1">
           <p className="flex items-center gap-2 font-bold text-neutral-900">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-shopee text-sm font-black text-white">
-              {STORE_NAME.trim().charAt(0).toUpperCase() || "B"}
+              {storeName.trim().charAt(0).toUpperCase() || "B"}
             </span>
-            {STORE_NAME}
+            {storeName}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-            Sablon cup plastik &amp; packaging custom — produksi dalam negeri, harga grosir
-            transparan.
+          <p className="mt-1 text-[10px] font-medium uppercase tracking-widest text-neutral-400">
+            {tagline}
           </p>
+          <p className="mt-2 text-xs leading-relaxed text-neutral-500">{description}</p>
         </div>
 
         <div>
@@ -57,14 +69,14 @@ export function SiteFooter() {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-neutral-800">Pengiriman</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {["JNE", "J&T", "SiCepat", "AnterAja", "RajaOngkir"].map((k) => (
+            {couriers.map((k) => (
               <span key={k} className="rounded-xl border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] text-neutral-500">
                 {k}
               </span>
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-neutral-400">
-            Ongkir otomatis dihitung dari alamat tujuan.
+            Pilih kurir & lihat ongkir saat checkout.
           </p>
         </div>
 
@@ -90,7 +102,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-neutral-200 py-4 text-center text-[11px] text-neutral-400">
-        © {COPYRIGHT_YEAR} {STORE_NAME}. Desain/logo disepakati via WhatsApp setelah pesanan masuk.
+        © {COPYRIGHT_YEAR} {storeName}. Desain/logo disepakati via WhatsApp setelah pesanan masuk.
       </div>
     </footer>
   );

@@ -7,7 +7,12 @@ import { put } from "@vercel/blob";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
-import { DEFAULT_SETTINGS, parseStoreSettings, parseStoreProfile } from "@/lib/admin/settings";
+import {
+  DEFAULT_SETTINGS,
+  parseStoreSettings,
+  parseStoreProfile,
+  parseHomeContent,
+} from "@/lib/admin/settings";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -554,6 +559,58 @@ export async function deleteBundleAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/bundle");
   revalidatePath("/");
   redirect("/admin/bundle?pesan=Bundle dihapus");
+}
+
+/** Profil toko (SiteSetting "profil") — identitas, kontak, alamat, jam operasional. */
+export async function saveProfileAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const current = parseStoreProfile(
+    (await prisma.siteSetting.findUnique({ where: { key: "profil" } }))?.value,
+  );
+  const profile = {
+    ...current,
+    name: String(formData.get("name") ?? "").trim() || current.name,
+    tagline: String(formData.get("tagline") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim(),
+    logoUrl: String(formData.get("logoUrl") ?? "").trim(),
+    whatsapp: String(formData.get("whatsapp") ?? "").replace(/\D/g, ""),
+    instagram: String(formData.get("instagram") ?? "").trim().replace(/^@/, ""),
+    hours: String(formData.get("hours") ?? "").trim(),
+  };
+  await prisma.siteSetting.upsert({
+    where: { key: "profil" },
+    create: { key: "profil", value: profile as unknown as Prisma.InputJsonValue },
+    update: { value: profile as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath("/admin/toko");
+  revalidatePath("/");
+  revalidatePath("/admin/pengiriman");
+  redirect("/admin/toko?pesan=Profil toko tersimpan");
+}
+
+/** Konten beranda (SiteSetting "beranda") — hero & strip keunggulan. */
+export async function saveHomeContentAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const current = parseHomeContent(
+    (await prisma.siteSetting.findUnique({ where: { key: "beranda" } }))?.value,
+  );
+  const points = formData.getAll("trustPoint").map((p) => String(p).trim()).slice(0, 3);
+  const content = {
+    ...current,
+    heroBadge: String(formData.get("heroBadge") ?? "").trim() || current.heroBadge,
+    heroTitle: String(formData.get("heroTitle") ?? "").trim() || current.heroTitle,
+    heroHighlight: String(formData.get("heroHighlight") ?? "").trim() || current.heroHighlight,
+    heroSubtitle: String(formData.get("heroSubtitle") ?? "").trim() || current.heroSubtitle,
+    trustPoints: [0, 1, 2].map((i) => points[i] ?? current.trustPoints[i]),
+  };
+  await prisma.siteSetting.upsert({
+    where: { key: "beranda" },
+    create: { key: "beranda", value: content as unknown as Prisma.InputJsonValue },
+    update: { value: content as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath("/admin/beranda");
+  revalidatePath("/");
+  redirect("/admin/beranda?pesan=Konten beranda tersimpan");
 }
 
 // ─── Pengiriman (layanan kurir manual + alamat asal toko) ───────────────────
