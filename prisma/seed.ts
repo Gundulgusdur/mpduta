@@ -4,6 +4,7 @@
  * dan satu pesanan demo supaya panel admin/pesanan tidak kosong.
  */
 import { PrismaClient } from "@prisma/client";
+import { SHIPPING_DEFAULTS } from "../lib/shipping-defaults";
 
 const prisma = new PrismaClient();
 
@@ -104,18 +105,10 @@ async function main() {
   await prisma.bundleItem.create({ data: { bundleId: bundle.id, productId: box.id, qty: 20 } });
 
   // ─── Layanan pengiriman (tarif flat manual) ─────────────────
-  const SHIPPING = [
-    { code: "jne-reg", name: "JNE REG", courier: "JNE", service: "REG", flatCost: 18000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 1 },
-    { code: "jnt-ez", name: "J&T Express EZ", courier: "J&T", service: "EZ", flatCost: 17000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 2 },
-    { code: "sicepat-best", name: "SiCepat BEST", courier: "SiCepat", service: "BEST", flatCost: 16000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 3 },
-    { code: "anteraja-reg", name: "Anteraja REG", courier: "Anteraja", service: "REG", flatCost: 16000, etaMinDays: 2, etaMaxDays: 5, sortOrder: 4 },
-    { code: "go-send", name: "GoSend Instant", courier: "GoSend", service: "Instant", flatCost: 25000, etaMinDays: 0, etaMaxDays: 1, sortOrder: 5, description: "Khusus Jabodetabek — kurir langsung antar hari yang sama." },
-    { code: "ambil-sendiri", name: "Ambil Sendiri", courier: "Ambil Sendiri", service: "Pickup", flatCost: 0, etaMinDays: 0, etaMaxDays: 1, sortOrder: 6, description: "Ambil di alamat toko (gratis ongkir)." },
-  ];
-  for (const s of SHIPPING) {
+  for (const s of SHIPPING_DEFAULTS) {
     await prisma.shippingMethod.upsert({
       where: { code: s.code },
-      create: s,
+      create: { ...s },
       update: {
         name: s.name,
         courier: s.courier,
