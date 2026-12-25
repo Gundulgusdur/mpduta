@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ImportForm } from "@/components/admin/import-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminIcon } from "@/components/admin/icons";
 
 // Riwayat impor membaca DB — blocking render.
 export const instant = false;
@@ -32,6 +34,15 @@ export default async function AdminImporPage() {
       <AdminPageHeader
         title="Impor & Ekspor"
         description="Tarik katalog dari ERP (CSV) dan pantau riwayat impor."
+        actions={
+          <Link
+            href="/api/admin/isi-harga"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
+          >
+            <AdminIcon name="wallet" className="h-4 w-4" />
+            Isi Harga Contoh
+          </Link>
+        }
       />
 
       {dbError ? (

@@ -202,6 +202,14 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         actions={
           <>
             <Link
+              href="/api/admin/isi-harga"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
+              title="Isi harga & stok contoh untuk produk ERP yang belum berharga"
+            >
+              <AdminIcon name="wallet" className="h-4 w-4" />
+              Isi Harga Contoh
+            </Link>
+            <Link
               href="/admin/impor"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
             >

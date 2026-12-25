@@ -11,73 +11,11 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
+import { round50, suggestPrice } from "@/lib/harga";
 
 const prisma = new PrismaClient();
 
 const CSV_DEFAULT = "imports/harga-contoh.csv";
-
-// ─── Aturan harga bawaan ────────────────────────────────────────────────────
-
-function ozOf(name: string): number | null {
-  const oz = name.match(/(\d{1,3})\s*OZ/i);
-  if (oz) return Number(oz[1]);
-  const ml = name.match(/(\d{2,3})\s*ML/i);
-  if (ml) return Number(ml[1]) / 28.4;
-  return null;
-}
-
-function round50(n: number): number {
-  return Math.round(n / 50) * 50;
-}
-
-/** Harga dasar contoh per kategori + ukuran. Diganti harga asli ERP kapan saja via CSV. */
-function suggestPrice(category: string | null, name: string): number {
-  const up = name.toUpperCase();
-  const oz = ozOf(name) ?? 12;
-  const frosted = /FROSTED/.test(up) ? 150 : 0;
-  const oval = /OVAL/.test(up) ? 100 : 0;
-
-  switch (category) {
-    case "GO CUP": {
-      const base =
-        oz <= 12 ? 1150 : oz <= 14 ? 1300 : oz <= 16 ? 1450 : oz <= 18 ? 1650 : oz <= 20 ? 1850 : 2050;
-      return round50(base + frosted + oval);
-    }
-    case "CUP INJECT": {
-      const base = oz <= 12 ? 1250 : oz <= 14 ? 1400 : 1550;
-      return round50(base + frosted + oval);
-    }
-    case "CUP PET": {
-      const base = oz <= 8 ? 950 : oz <= 12 ? 1150 : oz <= 14 ? 1300 : 1450;
-      return round50(base + (/PRINTING|NALA|ICED/.test(up) ? 150 : 0) + oval);
-    }
-    case "STARINDO CUP": {
-      const base =
-        oz <= 12 ? 1100 : oz <= 14 ? 1250 : oz <= 16 ? 1400 : oz <= 18 ? 1600 : 2000;
-      return round50(base + oval);
-    }
-    case "CUP":
-      return round50(2100 + frosted + oval);
-    case "PAPERCUP": {
-      const base = oz <= 9 ? 1300 : oz <= 16 ? 1700 : 2100;
-      return round50(base + (/\bDW\b/.test(up) ? 100 : 0));
-    }
-    case "LID CUP":
-      return /SEALER/.test(up) ? 600 : 400;
-    case "LID PET":
-      return 400;
-    case "LID INJECT":
-      return 550;
-    case "LID PAPERCUP":
-      return 450;
-    case "SEDOTAN":
-      return /12\s*MM/.test(up) ? 200 : 150;
-    case "PLASTIK BERAS":
-      return 3500;
-    default:
-      return 1000;
-  }
-}
 
 // ─── Generate CSV ───────────────────────────────────────────────────────────
 
