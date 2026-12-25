@@ -576,6 +576,8 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
     whatsapp: String(formData.get("whatsapp") ?? "").replace(/\D/g, ""),
     instagram: String(formData.get("instagram") ?? "").trim().replace(/^@/, ""),
     hours: String(formData.get("hours") ?? "").trim(),
+    bankName: String(formData.get("bankName") ?? "").trim() || current.bankName,
+    bankAccount: String(formData.get("bankAccount") ?? "").replace(/\D/g, ""),
   };
   await prisma.siteSetting.upsert({
     where: { key: "profil" },
@@ -818,6 +820,52 @@ export async function saveOrderAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/pesanan");
   revalidatePath(`/admin/pesanan/${id}`);
   revalidatePath("/pesanan");
+}
+
+/** Konfirmasi pembayaran manual (transfer bank 0% fee): tandai Payment PAID + majukan pesanan. */
+export async function markPaidAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: { items: { select: { isPreOrder: true } }, payments: true },
+  });
+  if (!order) redirect("/admin/pesanan");
+
+  const manual = order.payments.find((p) => p.method === "transfer_manual");
+  const now = new Date();
+  if (manual) {
+    await prisma.payment.update({
+      where: { id: manual.id },
+      data: { status: "PAID", paidAt: now, amount: order.grandTotal },
+    });
+  } else {
+    await prisma.payment.create({
+      data: {
+        orderId: id,
+        method: "transfer_manual",
+        amount: order.grandTotal,
+        status: "PAID",
+        paidAt: now,
+      },
+    });
+  }
+
+  if (order.status === "PENDING_PAYMENT") {
+    const needsDesign = order.items.some((i) => i.isPreOrder);
+    await prisma.order.update({
+      where: { id },
+      data: {
+        status: needsDesign ? "AWAITING_DESIGN" : "IN_PRODUCTION",
+        designConfirmedAt: needsDesign ? order.designConfirmedAt ?? now : now,
+      },
+    });
+  }
+
+  revalidatePath("/admin/pesanan");
+  revalidatePath(`/admin/pesanan/${id}`);
+  revalidatePath("/pesanan");
+  redirect(`/admin/pesanan/${id}?pesan=Pembayaran+transfer+dicatat+PAID`);
 }
 
 /** Tambah catatan internal untuk sebuah pesanan (tidak tampil ke pembeli). */

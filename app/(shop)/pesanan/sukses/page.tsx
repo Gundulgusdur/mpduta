@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
+import { getStoreProfile } from "@/lib/admin/settings";
 import { PayButton } from "@/components/shop/pay-button";
+import { TransferButton } from "@/components/shop/transfer-button";
 
 // Halaman sukses membaca pesanan — blocking render.
 export const instant = false;
@@ -22,11 +24,13 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
   if (!no) notFound();
 
   let order: Awaited<ReturnType<typeof loadOrder>> | null = null;
+  const profile = await getStoreProfile();
   async function loadOrder() {
     return prisma.order.findUnique({
       where: { number: no },
       include: {
         items: true,
+        payments: true,
         customer: { select: { name: true, phone: true } },
       },
     });
@@ -37,6 +41,8 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
     order = null;
   }
   if (!order) notFound();
+
+  const manualPayment = order.payments.find((p) => p.method === "transfer_manual");
 
   const waText = encodeURIComponent(
     `Halo, saya baru membuat pesanan *${order.number}* di Duta Sablon Cup. Mohon konfirmasi desain & pembayaran. Terima kasih!`,
@@ -118,6 +124,47 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
         </div>
       </div>
 
+      {/* Pembayaran */}
+      <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
+        <h2 className="text-sm font-semibold text-neutral-900">Pembayaran</h2>
+        {order.status !== "PENDING_PAYMENT" ? (
+          <p className="mt-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+            ✓ Pembayaran diterima — pesanan lanjut diproses. Terima kasih!
+          </p>
+        ) : (
+          <>
+            {manualPayment?.status === "PENDING" ? (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-800">
+                Transfer tercatat — admin mengonfirmasi mutasi rekening (maks. 1×24 jam).
+              </p>
+            ) : null}
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-neutral-200 p-3.5">
+                <p className="text-xs font-semibold text-neutral-800">QRIS / Virtual Account / e-wallet</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+                  Bayar online lewat Midtrans — status pesanan otomatis diperbarui. Batas 24 jam.
+                </p>
+                <div className="mt-3">
+                  <PayButton orderNumber={order.number} label="Bayar Online" className="w-full" />
+                </div>
+              </div>
+              <div className="rounded-xl border border-neutral-200 p-3.5">
+                <p className="text-xs font-semibold text-neutral-800">Transfer Bank — 0% biaya</p>
+                <div className="mt-2">
+                  <TransferButton
+                    orderNumber={order.number}
+                    showInstructions
+                    bankName={profile.bankName}
+                    bankAccount={profile.bankAccount}
+                    amount={formatIDR(String(order.grandTotal))}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
       {/* Langkah selanjutnya */}
       <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-neutral-900">Langkah Selanjutnya</h2>
@@ -128,11 +175,10 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
             setelah desain disepakati.
           </li>
           <li>
-            Klik <strong>Bayar Sekarang</strong> untuk QRIS/Virtual Account/e-wallet — batas 24 jam.
+            Bayar lewat <strong>QRIS/VA/e-wallet</strong> atau <strong>transfer bank 0%</strong> — batas 24 jam.
           </li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">
-          {order.status === "PENDING_PAYMENT" ? <PayButton orderNumber={order.number} /> : null}
           <a
             href={`https://wa.me/62${(order.customer.phone || "").replace(/\D/g, "").replace(/^62/, "")}?text=${waText}`}
             target="_blank"

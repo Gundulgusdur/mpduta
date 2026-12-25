@@ -3,6 +3,9 @@ import type { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { getStoreProfile } from "@/lib/admin/settings";
+import { PayButton } from "@/components/shop/pay-button";
+import { TransferButton } from "@/components/shop/transfer-button";
 
 // Daftar pesanan membaca DB — blocking render.
 export const instant = false;
@@ -53,6 +56,7 @@ export default async function PesananPage({ searchParams }: Props) {
     trackingNumber: string | null;
     claimDeadlineAt: Date | null;
     shippingMethod: { name: string } | null;
+    payments: { method: string; status: string }[];
     items: { productName: string; variantName: string | null; qty: number }[];
   }[] = [];
   let counts: Record<string, number> = {};
@@ -70,6 +74,7 @@ export default async function PesananPage({ searchParams }: Props) {
         include: {
           items: { select: { productName: true, variantName: true, qty: true } },
           shippingMethod: { select: { name: true } },
+          payments: { select: { method: true, status: true } },
         },
       }),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -84,6 +89,8 @@ export default async function PesananPage({ searchParams }: Props) {
     if (tab === "semua") return Object.values(counts).reduce((a, b) => a + b, 0);
     return (GROUP_STATUSES[tab] ?? []).reduce((sum, s) => sum + (counts[s] ?? 0), 0);
   };
+
+  const profile = await getStoreProfile();
 
   return (
     <main className="mx-auto max-w-4xl px-3 py-3 sm:px-4 sm:py-4">
@@ -236,6 +243,29 @@ export default async function PesananPage({ searchParams }: Props) {
                         .{o.trackingNumber ? "" : " Resi dikirim admin via WhatsApp."}
                       </p>
                     ) : null}
+                  </div>
+                ) : null}
+
+                {/* Aksi bayar — hanya pesanan belum dibayar */}
+                {o.status === "PENDING_PAYMENT" ? (
+                  <div className="border-t border-neutral-100 px-4 py-3">
+                    <p className="text-[11px] font-medium text-neutral-500">
+                      Bayar untuk memproses pesanan (batas 24 jam):
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <PayButton
+                        orderNumber={o.number}
+                        label="Bayar Online"
+                        className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                      />
+                      <TransferButton
+                        orderNumber={o.number}
+                        bankName={profile.bankName}
+                        bankAccount={profile.bankAccount}
+                        amount={formatIDR(String(o.grandTotal))}
+                        className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                      />
+                    </div>
                   </div>
                 ) : null}
 

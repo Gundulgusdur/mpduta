@@ -96,6 +96,23 @@ export default async function AdminTokoPage({ searchParams }: Props) {
           </p>
         </section>
 
+        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
+          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Rekening Transfer (0% fee)</h2>
+          <p className="mb-3 text-xs text-neutral-400">
+            Ditampilkan di halaman sukses &amp; lacak pesanan sebagai alternatif bayar tanpa biaya gateway.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelCls} htmlFor="bankName">Bank</label>
+              <input id="bankName" name="bankName" defaultValue={profile.bankName} className={inputCls} placeholder="BCA / Mandiri / BRI…" />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="bankAccount">Nomor rekening</label>
+              <input id="bankAccount" name="bankAccount" inputMode="numeric" defaultValue={profile.bankAccount} className={inputCls} placeholder="1234567890" />
+            </div>
+          </div>
+        </section>
+
         <div className="flex flex-wrap items-center gap-2">
           <SubmitButton pendingText="Menyimpan…">Simpan Profil Toko</SubmitButton>
           <a

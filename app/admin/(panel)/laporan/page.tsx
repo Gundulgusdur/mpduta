@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
+import { formatIDR, ORDER_STATUS_LABEL, paymentMethodLabel } from "@/lib/format";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { StatCard } from "@/components/admin/stat-card";
@@ -277,7 +277,7 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
               <ul className="mt-3 divide-y divide-neutral-100 text-[13px]">
                 {payMethods.map((p) => (
                   <li key={p.method} className="flex items-center justify-between gap-2 py-2">
-                    <span className="text-neutral-700">{p.method}</span>
+                    <span className="text-neutral-700">{paymentMethodLabel(p.method)}</span>
                     <span className="text-right">
                       <span className="block font-semibold text-neutral-900">{formatIDR(p.amount)}</span>
                       <span className="text-[11px] text-neutral-400">{p.count} transaksi</span>

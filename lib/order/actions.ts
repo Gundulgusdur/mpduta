@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { makeOrderNumber } from "@/lib/format";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
-import type { CreateOrderInput, CreateOrderResult } from "@/lib/order/types";
+import type { CreateOrderInput, CreateOrderResult, TransferResult } from "@/lib/order/types";
 
 /**
  * Sprint Buat Pesanan: checkout sederhana — pelanggan pilih produk → keranjang
@@ -213,4 +213,40 @@ export async function createOrderAction(
       error: err instanceof Error ? err.message : "Gagal membuat pesanan — coba lagi.",
     };
   }
+}
+
+/**
+ * Pembeli memilih bayar via transfer bank manual (0% fee): catat Payment
+ * PENDING agar admin mengonfirmasi mutasi rekening. Idempotent.
+ */
+export async function requestTransferAction(orderNumber: string): Promise<TransferResult> {
+  const order = await prisma.order.findUnique({
+    where: { number: orderNumber.trim() },
+    include: { payments: true },
+  });
+  if (!order) return { ok: false, error: "Pesanan tidak ditemukan." };
+  if (order.status !== "PENDING_PAYMENT") {
+    return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
+  }
+
+  const existing = order.payments.find((p) => p.method === "transfer_manual");
+  if (existing?.status === "PAID") {
+    return { ok: true, message: "Transfer sudah dicatat & dikonfirmasi admin." };
+  }
+  if (existing) {
+    return { ok: true, message: "Transfer sudah dicatat — menunggu konfirmasi admin." };
+  }
+
+  await prisma.payment.create({
+    data: {
+      orderId: order.id,
+      method: "transfer_manual",
+      amount: order.grandTotal,
+      status: "PENDING",
+    },
+  });
+  return {
+    ok: true,
+    message: "Transfer dicatat — admin mengonfirmasi setelah dana masuk (maks. 1×24 jam).",
+  };
 }

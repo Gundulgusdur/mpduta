@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 interface Props {
   orderNumber: string;
   className?: string;
+  buttonClassName?: string;
   label?: string;
 }
 
 /** Tombol "Bayar Sekarang" — buat/ambil transaksi Midtrans Snap lalu arahkan ke halaman bayar. */
-export function PayButton({ orderNumber, className, label = "Bayar Sekarang" }: Props) {
+export function PayButton({ orderNumber, className, buttonClassName, label = "Bayar Sekarang" }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export function PayButton({ orderNumber, className, label = "Bayar Sekarang" }: 
         className={cn(
           "inline-flex h-10 items-center rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800",
           busy && "opacity-60",
-          className,
+          buttonClassName,
         )}
       >
         {busy ? "Menyiapkan pembayaran…" : `💳 ${label}`}

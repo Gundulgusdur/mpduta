@@ -226,6 +226,16 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
               </code>
             </span>
           </li>
+          <li className="flex flex-wrap items-start justify-between gap-2 py-2.5">
+            <span className="flex items-center gap-2 text-neutral-700">
+              <AdminIcon name="alert" className="h-4 w-4 text-neutral-400" />
+              Kanal fee terendah
+            </span>
+            <span className="max-w-72 text-right text-[11px] leading-relaxed text-neutral-500">
+              Set default <strong>QRIS &amp; Virtual Account</strong> di dashboard Midtrans; e-wallet/kartu
+              berfee persentase. Transfer bank manual 0% tersedia di halaman sukses.
+            </span>
+          </li>
           <li className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="flex items-center gap-2 text-neutral-700">
               <AdminIcon name="external" className="h-4 w-4 text-neutral-400" />

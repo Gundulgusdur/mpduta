@@ -49,3 +49,25 @@ export const COMPLAINT_TYPE_LABEL: Record<string, string> = {
   NOT_AS_DESCRIBED: "Tidak Sesuai",
   NOT_ARRIVED: "Belum Sampai",
 };
+
+/** Label metode pembayaran untuk tampilan admin & laporan. */
+export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  qris: "QRIS",
+  bank_transfer: "Virtual Account",
+  virtual_account: "Virtual Account",
+  transfer_manual: "Transfer Bank (manual)",
+  midtrans_snap: "Midtrans Snap",
+  gopay: "GoPay",
+  ovo: "OVO",
+  dana: "Dana",
+  shopeepay: "ShopeePay",
+  linkaja: "LinkAja",
+  cstore: "Gerai (Alfamart/Indomaret)",
+  credit_card: "Kartu Kredit/Debit",
+  credit_card_debit: "Kartu Kredit/Debit",
+};
+
+export function paymentMethodLabel(method: string | null | undefined): string {
+  if (!method) return "—";
+  return PAYMENT_METHOD_LABEL[method] ?? method.replace(/_/g, " ");
+}

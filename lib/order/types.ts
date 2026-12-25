@@ -25,3 +25,9 @@ export interface CreateOrderResult {
   number?: string;
   error?: string;
 }
+
+export interface TransferResult {
+  ok: boolean;
+  message?: string;
+  error?: string;
+}

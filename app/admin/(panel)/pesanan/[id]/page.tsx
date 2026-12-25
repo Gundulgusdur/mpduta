@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { formatIDR, ORDER_STATUS_LABEL, COMPLAINT_TYPE_LABEL, waLink } from "@/lib/format";
+import { formatIDR, ORDER_STATUS_LABEL, COMPLAINT_TYPE_LABEL, paymentMethodLabel, waLink } from "@/lib/format";
 import {
   saveOrderAction,
+  markPaidAction,
   addOrderNoteAction,
   deleteOrderNoteAction,
   resolveComplaintAction,
@@ -195,6 +196,12 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
           {order.payments.length > 0 ? (
             <section className={section}>
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Pembayaran</h2>
+              {order.payments.some((p) => p.method === "transfer_manual" && p.status === "PENDING") ? (
+                <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+                  Pelanggan menyatakan sudah transfer — cek mutasi rekening, lalu klik “Tandai Lunas” di
+                  kolom Aksi.
+                </p>
+              ) : null}
               <ul className="space-y-2 text-sm">
                 {order.payments.map((pay) => (
                   <li
@@ -202,7 +209,7 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2"
                   >
                     <span className="text-xs text-neutral-500">
-                      {fmt(pay.createdAt)} · {pay.method} · {pay.gateway}
+                      {fmt(pay.createdAt)} · {paymentMethodLabel(pay.method)} · {pay.gateway}
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="font-medium text-neutral-800">
@@ -366,15 +373,14 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
 
             <div className="space-y-2.5">
               {status === "PENDING_PAYMENT" ? (
-                <form action={saveOrderAction}>
+                <form action={markPaidAction}>
                   <input type="hidden" name="id" value={order.id} />
-                  <input type="hidden" name="status" value="AWAITING_DESIGN" />
                   <SubmitButton
                     className="w-full"
-                    confirm="Tandai pembayaran diterima & mulai koordinasi desain?"
+                    confirm="Tandai pembayaran diterima (QRIS/VA/transfer) & proses pesanan?"
                     pendingText="Memproses…"
                   >
-                    Tandai Lunas → Menunggu Desain
+                    Tandai Lunas → Proses Pesanan
                   </SubmitButton>
                 </form>
               ) : null}

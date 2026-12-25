@@ -111,6 +111,9 @@ export interface StoreProfile {
   whatsapp: string;
   instagram: string;
   hours: string;
+  /** Rekening bank untuk transfer manual 0% fee. */
+  bankName: string;
+  bankAccount: string;
   address: StoreAddress;
 }
 
@@ -124,6 +127,8 @@ export function defaultProfile(): StoreProfile {
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
     instagram: "",
     hours: "Senin–Sabtu · 08.00–17.00 WIB",
+    bankName: "BCA",
+    bankAccount: "",
     address: {
       pic: "",
       phone: "",
@@ -150,6 +155,8 @@ export function parseStoreProfile(value: unknown): StoreProfile {
     whatsapp: str(raw.whatsapp, fb.whatsapp),
     instagram: str(raw.instagram, ""),
     hours: str(raw.hours, fb.hours),
+    bankName: str(raw.bankName, fb.bankName),
+    bankAccount: str(raw.bankAccount, fb.bankAccount),
     address: {
       pic: str(addr.pic, ""),
       phone: str(addr.phone, ""),
