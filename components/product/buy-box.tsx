@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatIDR, waLink } from "@/lib/format";
@@ -72,9 +72,25 @@ export function BuyBox(data: BuyBoxData) {
   const maxStock = variant ? variant.stock : undefined;
   const overStock = maxStock !== undefined && qty > maxStock;
 
-  const checkoutHref = `/checkout?p=${data.slug}${variantId ? `&v=${variantId}` : ""}&qty=${qty}`;
+  const router = useRouter();
+  function handleBuyNow() {
+    addToCart(
+      {
+        slug: data.slug,
+        name: data.name,
+        image: data.imageUrl,
+        variantId,
+        variantName: variant?.name ?? null,
+        unitLabel: data.unitLabel,
+        unitPrice: variant?.priceOverride ?? data.basePrice,
+        tiers: sortedTiers as CartTier[],
+      },
+      qty,
+    );
+    router.push("/checkout");
+  }
   const waMessage = `Halo, saya tertarik dengan *${data.name}*${
-    variant ? ` — varian *${variant.name}*` : ""
+    variant ? ` - varian *${variant.name}*` : ""
   }. Jumlah: ${qty} ${data.unitLabel}. Apakah bisa dibantu?`;
   const waHref = waLink(data.whatsapp, waMessage);
 
@@ -279,12 +295,13 @@ export function BuyBox(data: BuyBoxData) {
             </>
           )}
         </button>
-        <Link
-          href={checkoutHref}
+        <button
+          type="button"
+          onClick={handleBuyNow}
           className={cn(buttonVariants({ variant: "coral", size: "lg" }), "flex-1")}
         >
           Beli Sekarang
-        </Link>
+        </button>
       </div>
 
       <a

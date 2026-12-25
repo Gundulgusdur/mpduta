@@ -1,0 +1,234 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { formatIDR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  cartSubtotal,
+  removeFromCart,
+  unitPriceForQty,
+  useCartItems,
+} from "@/lib/cart";
+import { createOrderAction } from "@/lib/order/actions";
+
+interface Props {
+  handlingFee: number;
+}
+
+const inputCls =
+  "h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
+const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
+
+export function CheckoutForm({ handlingFee }: Props) {
+  const router = useRouter();
+  const items = useCartItems();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    recipientName: "",
+    recipientPhone: "",
+    addressLine: "",
+    district: "",
+    city: "",
+    province: "",
+    postalCode: "",
+    buyerNote: "",
+  });
+
+  const subtotal = useMemo(() => cartSubtotal(items), [items]);
+  const grandTotal = subtotal + handlingFee;
+
+  function set(key: keyof typeof form, value: string) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (items.length === 0 || busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await createOrderAction({
+      items: items.map((i) => ({ slug: i.slug, variantId: i.variantId, qty: i.qty })),
+      ...form,
+    });
+    if (result.ok && result.number) {
+      // keranjang dikosongkan setelah pesanan berhasil dibuat
+      const { clearCart } = await import("@/lib/cart");
+      clearCart();
+      router.push(`/pesanan/sukses?no=${encodeURIComponent(result.number)}`);
+      return;
+    }
+    setError(result.error ?? "Gagal membuat pesanan — coba lagi.");
+    setBusy(false);
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="rounded-sm bg-white px-6 py-14 text-center">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-shopee-soft text-4xl">
+          🧾
+        </div>
+        <p className="mt-4 font-semibold text-neutral-800">Keranjang masih kosong</p>
+        <p className="mt-1 text-sm text-neutral-500">
+          Pilih cup sablon atau packaging favoritmu dulu.
+        </p>
+        <Link
+          href="/#produk"
+          className="mt-5 inline-flex h-10 items-center rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+        >
+          Mulai Belanja
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      {/* Kolom kiri */}
+      <div className="space-y-3">
+        {/* Produk dipesan */}
+        <section className="rounded-sm bg-white p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-neutral-900">Produk Dipesan</h2>
+            <span className="text-xs text-neutral-400">{items.length} produk</span>
+          </div>
+          <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+            {items.map((item) => {
+              const unit = unitPriceForQty(item, item.qty);
+              return (
+                <li key={`${item.slug}::${item.variantId ?? ""}`} className="flex gap-3 py-3">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400">
+                    {item.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                    ) : (
+                      "Foto"
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-sm font-medium text-neutral-800">{item.name}</p>
+                    <p className="text-xs text-neutral-500">
+                      {item.variantName ? `${item.variantName} · ` : ""}
+                      {formatIDR(unit)} × {item.qty} {item.unitLabel}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold text-shopee">
+                    {formatIDR(unit * item.qty)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(item.slug, item.variantId)}
+                    className="shrink-0 self-start text-xs text-neutral-400 hover:text-shopee"
+                    aria-label={`Hapus ${item.name}`}
+                  >
+                    ✕
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href="/#produk" className="mt-2 inline-block text-xs font-medium text-shopee hover:underline">
+            + Tambah produk lain
+          </Link>
+        </section>
+
+        {/* Alamat pengiriman */}
+        <section className="rounded-sm border-l-4 border-shopee bg-white p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-neutral-900">Alamat Pengiriman</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelCls} htmlFor="recipientName">Nama penerima *</label>
+              <input id="recipientName" required value={form.recipientName} onChange={(e) => set("recipientName", e.target.value)} className={inputCls} placeholder="Nama penerima" />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="recipientPhone">Nomor WhatsApp *</label>
+              <input id="recipientPhone" required inputMode="tel" value={form.recipientPhone} onChange={(e) => set("recipientPhone", e.target.value)} className={inputCls} placeholder="08xxxxxxxxxx" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls} htmlFor="addressLine">Alamat lengkap *</label>
+              <textarea id="addressLine" required rows={3} value={form.addressLine} onChange={(e) => set("addressLine", e.target.value)} className="min-h-16 w-full rounded-sm border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15" placeholder="Jalan, nomor rumah, patokan…" />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="district">Kecamatan</label>
+              <input id="district" value={form.district} onChange={(e) => set("district", e.target.value)} className={inputCls} placeholder="Dasar hitung ongkir" />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="city">Kabupaten/Kota *</label>
+              <input id="city" required value={form.city} onChange={(e) => set("city", e.target.value)} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="province">Provinsi</label>
+              <input id="province" value={form.province} onChange={(e) => set("province", e.target.value)} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="postalCode">Kode pos</label>
+              <input id="postalCode" inputMode="numeric" value={form.postalCode} onChange={(e) => set("postalCode", e.target.value)} className={inputCls} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls} htmlFor="buyerNote">Catatan pesanan (keterangan lainnya)</label>
+              <textarea id="buyerNote" rows={2} value={form.buyerNote} onChange={(e) => set("buyerNote", e.target.value)} className="min-h-14 w-full rounded-sm border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15" placeholder="Contoh: warna logo merah, kirim hari Sabtu…" />
+            </div>
+          </div>
+          <p className="mt-3 rounded-sm bg-shopee-soft px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+            Desain/logo disepakati via WhatsApp setelah pesanan masuk. Batas waktu pembayaran{" "}
+            <strong className="text-neutral-700">24 jam</strong>.
+          </p>
+        </section>
+      </div>
+
+      {/* Kolom kanan — ringkasan sticky */}
+      <aside className="lg:sticky lg:top-28">
+        <section className="rounded-sm bg-white p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-neutral-900">Ringkasan Belanja</h2>
+          <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3 text-sm">
+            <p className="flex justify-between text-neutral-600">
+              <span>Subtotal</span>
+              <span className="text-neutral-800">{formatIDR(subtotal)}</span>
+            </p>
+            <p className="flex justify-between text-neutral-600">
+              <span>Biaya Penanganan (gateway)</span>
+              <span className="text-neutral-800">{formatIDR(handlingFee)}</span>
+            </p>
+            <p className="flex justify-between text-neutral-600">
+              <span>Ongkir</span>
+              <span className="text-neutral-400">dihitung saat pilih kurir</span>
+            </p>
+            <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+              <span className="font-medium text-neutral-900">Total</span>
+              <span className="text-xl font-bold text-shopee">{formatIDR(grandTotal)}</span>
+            </div>
+          </div>
+
+          {error ? (
+            <p className="mt-3 rounded-sm bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={busy}
+            className={cn(
+              "mt-4 h-11 w-full rounded-sm bg-shopee text-sm font-semibold text-white transition-colors hover:bg-shopee-dark",
+              busy && "opacity-60",
+            )}
+          >
+            {busy ? "Membuat pesanan…" : "Buat Pesanan"}
+          </button>
+          <p className="mt-2 text-center text-[11px] text-neutral-400">
+            Pembayaran online (QRIS/VA) menyusul — sementara konfirmasi via WhatsApp.
+          </p>
+
+          <ul className="mt-4 space-y-1.5 border-t border-neutral-100 pt-3 text-[11px] text-neutral-500">
+            <li>🛡️ Garansi retur 3×24 jam setelah barang tiba</li>
+            <li>🎨 Desain disepakati via WhatsApp</li>
+          </ul>
+
+          <Link href="/keranjang" className="mt-3 inline-block text-xs font-medium text-shopee hover:underline">
+            ← Kembali ke keranjang
+          </Link>
+        </section>
+      </aside>
+    </form>
+  );
+}

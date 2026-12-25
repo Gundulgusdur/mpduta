@@ -1,61 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatIDR } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import {
+  cartCount,
+  cartSubtotal,
   removeFromCart,
   unitPriceForQty,
   updateCartQty,
   useCartItems,
-  type CartItem,
 } from "@/lib/cart";
 
-function itemKey(i: Pick<CartItem, "slug" | "variantId">): string {
+function itemKey(i: { slug: string; variantId: string | null }): string {
   return `${i.slug}::${i.variantId ?? ""}`;
 }
 
 export function CartClient() {
   const items = useCartItems();
-  const [deselected, setDeselected] = useState<Record<string, boolean>>({});
-
-  const selectedKeys = useMemo(
-    () => items.filter((i) => !deselected[itemKey(i)]).map(itemKey),
-    [items, deselected],
-  );
-  const selectedItems = useMemo(
-    () => items.filter((i) => selectedKeys.includes(itemKey(i))),
-    [items, selectedKeys],
-  );
-  const allSelected = items.length > 0 && selectedItems.length === items.length;
-
-  const subtotal = selectedItems.reduce(
-    (sum, i) => sum + unitPriceForQty(i, i.qty) * i.qty,
-    0,
-  );
-  const totalQty = selectedItems.reduce((n, i) => n + i.qty, 0);
-
-  function toggleItem(key: string) {
-    setDeselected((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
-
-  function toggleAll() {
-    if (allSelected) {
-      const next: Record<string, boolean> = {};
-      items.forEach((i) => (next[itemKey(i)] = true));
-      setDeselected(next);
-    } else {
-      setDeselected({});
-    }
-  }
-
-  const single = selectedItems.length === 1 ? selectedItems[0] : null;
-  const checkoutHref = single
-    ? `/checkout?p=${encodeURIComponent(single.slug)}${
-        single.variantId ? `&v=${encodeURIComponent(single.variantId)}` : ""
-      }&qty=${single.qty}`
-    : null;
+  const totalQty = useMemo(() => cartCount(items), [items]);
+  const subtotal = useMemo(() => cartSubtotal(items), [items]);
 
   return (
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
@@ -81,14 +45,7 @@ export function CartClient() {
         <>
           {/* Tabel keranjang (desktop) */}
           <div className="hidden overflow-hidden rounded-sm bg-white md:block">
-            <div className="grid grid-cols-[36px_minmax(0,1fr)_130px_140px_140px_56px] items-center gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleAll}
-                aria-label="Pilih semua produk"
-                className="h-4 w-4 accent-[#ee4d2d]"
-              />
+            <div className="grid grid-cols-[minmax(0,1fr)_130px_140px_140px_56px] items-center gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500">
               <span>Produk</span>
               <span className="text-center">Harga Satuan</span>
               <span className="text-center">Kuantitas</span>
@@ -103,19 +60,8 @@ export function CartClient() {
               return (
                 <div
                   key={key}
-                  className={cn(
-                    "grid grid-cols-[36px_minmax(0,1fr)_130px_140px_140px_56px] items-center gap-2 border-b border-neutral-100 px-4 py-4 last:border-0",
-                    deselected[key] && "opacity-60",
-                  )}
+                  className="grid grid-cols-[minmax(0,1fr)_130px_140px_140px_56px] items-center gap-2 border-b border-neutral-100 px-4 py-4 last:border-0"
                 >
-                  <input
-                    type="checkbox"
-                    checked={!deselected[key]}
-                    onChange={() => toggleItem(key)}
-                    aria-label={`Pilih ${item.name}`}
-                    className="h-4 w-4 accent-[#ee4d2d]"
-                  />
-
                   <div className="flex min-w-0 items-center gap-3">
                     <Link
                       href={href}
@@ -213,21 +159,8 @@ export function CartClient() {
               const key = itemKey(item);
               const unit = unitPriceForQty(item, item.qty);
               return (
-                <div
-                  key={key}
-                  className={cn(
-                    "rounded-sm bg-white p-3",
-                    deselected[key] && "opacity-60",
-                  )}
-                >
+                <div key={key} className="rounded-sm bg-white p-3">
                   <div className="flex gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={!deselected[key]}
-                      onChange={() => toggleItem(key)}
-                      aria-label={`Pilih ${item.name}`}
-                      className="mt-1 h-4 w-4 shrink-0 accent-[#ee4d2d]"
-                    />
                     <Link
                       href={`/produk/${item.slug}`}
                       className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400"
@@ -292,10 +225,9 @@ export function CartClient() {
             })}
           </div>
 
-          {/* Rekomendasi tambah item (stub ringan) */}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm bg-white px-4 py-3 text-sm">
             <span className="text-neutral-600">
-              {items.length} produk di keranjang · {selectedItems.length} dipilih
+              {items.length} produk di keranjang · {totalQty} barang
             </span>
             <Link href="/#produk" className="text-xs font-medium text-shopee hover:underline">
               + Tambah produk lain
@@ -304,46 +236,18 @@ export function CartClient() {
 
           {/* Footer bar checkout ala Shopee */}
           <div className="sticky bottom-0 z-20 mt-3 flex flex-wrap items-center gap-3 rounded-sm border-t border-shopee/20 bg-white px-3 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] sm:px-4">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-neutral-600">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleAll}
-                className="h-4 w-4 accent-[#ee4d2d]"
-              />
-              Pilih Semua
-            </label>
-
-            <div className="ml-auto flex flex-wrap items-center gap-3">
-              <div className="text-right">
-                <p className="text-xs text-neutral-500">
-                  Total ({totalQty} barang):{" "}
-                  <span className="text-lg font-bold text-shopee">{formatIDR(subtotal)}</span>
-                </p>
-                {selectedItems.length > 1 ? (
-                  <p className="text-[11px] text-neutral-400">
-                    Checkout multi-item segera aktif — pilih satu produk dulu.
-                  </p>
-                ) : null}
-              </div>
-              {checkoutHref ? (
-                <Link
-                  href={checkoutHref}
-                  className="inline-flex h-10 items-center rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
-                >
-                  Checkout ({totalQty})
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  title="Pilih satu produk untuk checkout"
-                  className="inline-flex h-10 cursor-not-allowed items-center rounded-sm bg-shopee/40 px-6 text-sm font-semibold text-white"
-                >
-                  Checkout ({totalQty})
-                </button>
-              )}
+            <div className="text-right">
+              <p className="text-xs text-neutral-500">
+                Total ({totalQty} barang):{" "}
+                <span className="text-lg font-bold text-shopee">{formatIDR(subtotal)}</span>
+              </p>
             </div>
+            <Link
+              href="/checkout"
+              className="ml-auto inline-flex h-10 items-center rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+            >
+              Checkout ({totalQty})
+            </Link>
           </div>
         </>
       )}

@@ -1,0 +1,157 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
+import { formatIDR } from "@/lib/format";
+
+// Halaman sukses membaca pesanan — blocking render.
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Pesanan Berhasil Dibuat",
+  robots: { index: false, follow: false },
+};
+
+interface Props {
+  searchParams: Promise<{ no?: string }>;
+}
+
+export default async function PesananSuksesPage({ searchParams }: Props) {
+  const { no } = await searchParams;
+  if (!no) notFound();
+
+  let order: Awaited<ReturnType<typeof loadOrder>> | null = null;
+  async function loadOrder() {
+    return prisma.order.findUnique({
+      where: { number: no },
+      include: {
+        items: true,
+        customer: { select: { name: true, phone: true } },
+      },
+    });
+  }
+  try {
+    order = await loadOrder();
+  } catch {
+    order = null;
+  }
+  if (!order) notFound();
+
+  const waText = encodeURIComponent(
+    `Halo, saya baru membuat pesanan *${order.number}* di Duta Sablon Cup. Mohon konfirmasi desain & pembayaran. Terima kasih!`,
+  );
+
+  return (
+    <main className="mx-auto max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
+      {/* Header sukses */}
+      <div className="rounded-sm bg-white p-6 text-center sm:p-8">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f7f5] text-3xl text-success">
+          ✓
+        </div>
+        <h1 className="mt-3 text-lg font-bold text-neutral-900">Pesanan Berhasil Dibuat!</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Simpan nomor pesanan ini untuk melacak & konfirmasi desain.
+        </p>
+        <p className="mt-4 inline-block rounded-sm bg-shopee-soft px-5 py-2.5 font-mono text-xl font-bold tracking-wide text-shopee">
+          {order.number}
+        </p>
+
+        <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
+          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+            <p className="text-[11px] uppercase tracking-wide text-neutral-400">Status</p>
+            <p className="mt-0.5 font-semibold text-shopee">Belum Bayar</p>
+          </div>
+          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+            <p className="text-[11px] uppercase tracking-wide text-neutral-400">Total</p>
+            <p className="mt-0.5 font-semibold text-neutral-900">{formatIDR(String(order.grandTotal))}</p>
+          </div>
+          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+            <p className="text-[11px] uppercase tracking-wide text-neutral-400">Bayar sebelum</p>
+            <p className="mt-0.5 font-semibold text-neutral-900">
+              {order.paymentExpiredAt?.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) ?? "24 jam"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Rincian */}
+      <div className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+        <h2 className="text-sm font-semibold text-neutral-900">Rincian Pesanan</h2>
+        <ul className="mt-2 divide-y divide-neutral-100 border-t border-neutral-100 text-sm">
+          {order.items.map((it) => (
+            <li key={it.id} className="flex items-start justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="font-medium text-neutral-800">{it.productName}</p>
+                <p className="text-xs text-neutral-500">
+                  {it.sku}
+                  {it.variantName ? ` · ${it.variantName}` : ""} · {it.qty} ×{" "}
+                  {formatIDR(String(it.unitPrice))}
+                  {it.isPreOrder && it.leadTimeDays ? ` · Pre-Order ±${it.leadTimeDays} hari` : ""}
+                </p>
+              </div>
+              <span className="shrink-0 font-semibold text-shopee">{formatIDR(String(it.lineTotal))}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 space-y-1 border-t border-neutral-100 pt-2 text-sm">
+          <p className="flex justify-between text-neutral-600">
+            <span>Subtotal</span>
+            <span>{formatIDR(String(order.subtotal))}</span>
+          </p>
+          <p className="flex justify-between text-neutral-600">
+            <span>Biaya Penanganan</span>
+            <span>{formatIDR(String(order.handlingFee))}</span>
+          </p>
+          <p className="flex justify-between border-t border-neutral-100 pt-2 text-base font-bold text-shopee">
+            <span className="text-neutral-900">Total</span>
+            <span>{formatIDR(String(order.grandTotal))}</span>
+          </p>
+        </div>
+        <div className="mt-3 border-t border-neutral-100 pt-3 text-xs leading-relaxed text-neutral-500">
+          <p className="font-medium text-neutral-700">Kirim ke:</p>
+          <p>{order.recipientName} · {order.recipientPhone}</p>
+          <p>{order.addressLine}, {[order.district, order.city, order.province, order.postalCode].filter(Boolean).join(", ")}</p>
+          {order.buyerNote ? <p className="mt-1 italic">Catatan: {order.buyerNote}</p> : null}
+        </div>
+      </div>
+
+      {/* Langkah selanjutnya */}
+      <div className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+        <h2 className="text-sm font-semibold text-neutral-900">Langkah Selanjutnya</h2>
+        <ol className="mt-2 list-inside list-decimal space-y-1.5 text-sm text-neutral-600">
+          <li>Simpan nomor pesanan <strong>{order.number}</strong> untuk lacak pesanan.</li>
+          <li>
+            Desain/logo disepakati via WhatsApp — kirim file logo ke admin, produksi mulai
+            setelah desain disepakati.
+          </li>
+          <li>
+            Pembayaran online (QRIS/VA) segera tersedia — untuk sementara konfirmasi & bayar
+            via WhatsApp.
+          </li>
+        </ol>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={`https://wa.me/62${(order.customer.phone || "").replace(/\D/g, "").replace(/^62/, "")}?text=${waText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center rounded-sm bg-shopee px-5 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+          >
+            💬 Konfirmasi via WhatsApp
+          </a>
+          <Link
+            href="/pesanan"
+            className="inline-flex h-10 items-center rounded-sm border border-shopee px-5 text-sm font-semibold text-shopee transition-colors hover:bg-shopee-light"
+          >
+            Lacak Pesanan
+          </Link>
+          <Link
+            href="/#produk"
+            className="inline-flex h-10 items-center rounded-sm px-4 py-2.5 text-sm font-medium text-neutral-500 hover:text-shopee"
+          >
+            Lanjut belanja
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
