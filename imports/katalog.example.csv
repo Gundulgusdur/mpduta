@@ -1,0 +1,9 @@
+sku,external_ref,name,category,description,base_price,unit_label,is_pre_order,lead_time_days,stock,variant_sku,variant_name,variant_stock,variant_price_override,tier_min_qty,tier_price_per_unit,image_url
+CUP-240,ERP-1001,Cup Plastik Sablon Custom 240ml,Cup Sablon,Cup plastik food grade dengan sablon logo custom. Cocok untuk event wedding kantor dan UMKM.,1500,pcs,ya,5,,,,CUP-240-PUTIH,240ml Putih,500,,12,1400,https://picsum.photos/seed/cup240p/800/800
+CUP-240,ERP-1001,Cup Plastik Sablon Custom 240ml,Cup Sablon,,,,,,,CUP-240-HITAM,240ml Hitam,300,,12,1400,
+CUP-240,ERP-1001,Cup Plastik Sablon Custom 240ml,Cup Sablon,,,,,,,CUP-240-PUTIH,240ml Putih,,,24,1250,
+CUP-240,ERP-1001,Cup Plastik Sablon Custom 240ml,Cup Sablon,,,,,,,CUP-240-PUTIH,240ml Putih,,,50,1100,
+CUP-240,ERP-1001,Cup Plastik Sablon Custom 240ml,Cup Sablon,,,,,,,CUP-240-PUTIH,240ml Putih,,,100,950,
+PKG-BOX,ERP-2001,Paper Box Packaging Custom,Packaging,Kotak packaging paper dengan cetak logo satu/dua warna. Minimum order 12 pcs.,3500,pcs,ya,7,200,,,,,,,,
+PKG-BOX,ERP-2001,Paper Box Packaging Custom,Packaging,,,,,,,12,3200,,,,
+PKG-BOX,ERP-2001,Paper Box Packaging Custom,Packaging,,,,,,,50,2900,,,,

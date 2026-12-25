@@ -1,0 +1,324 @@
+import Papa from "papaparse";
+import { prisma } from "@/lib/prisma";
+import { slugify } from "@/lib/format";
+
+// ─── Util ───────────────────────────────────────────────────────────────────
+
+const truthy = (v?: string) =>
+  ["1", "true", "ya", "yes", "y"].includes((v ?? "").trim().toLowerCase());
+
+const num = (v?: string): number | undefined => {
+  const n = Number((v ?? "").toString().trim().replace(/[^\d.-]/g, ""));
+  return Number.isFinite(n) ? n : undefined;
+};
+
+export interface ImportRowError {
+  line: number;
+  sku?: string;
+  message: string;
+}
+
+export interface ImportSummary {
+  importId: string;
+  filename: string;
+  rowCount: number;
+  created: number;
+  updated: number;
+  errors: ImportRowError[];
+}
+
+type Row = Record<string, string>;
+
+function readRows(csv: string): { rows: Row[]; errors: ImportRowError[] } {
+  const parsed = Papa.parse<Row>(csv, { skipEmptyLines: "greedy" });
+  const errors: ImportRowError[] = [];
+  const rows = parsed.data.map((raw, i) => {
+    const row: Row = {};
+    for (const [k, v] of Object.entries(raw)) row[k.trim().toLowerCase()] = (v ?? "").trim();
+    if (!row.name && !row.sku) errors.push({ line: i + 2, message: "baris tanpa sku & name" });
+    return row;
+  });
+  return { rows, errors };
+}
+
+async function uniqueSlug(base: string): Promise<string> {
+  const slug = slugify(base) || "produk";
+  let candidate = slug;
+  let i = 2;
+  // hindari tabrakan slug antar produk
+  while (await prisma.product.findUnique({ where: { slug: candidate }, select: { id: true } })) {
+    candidate = `${slug}-${i++}`;
+  }
+  return candidate;
+}
+
+// ─── Impor Katalog (produk / varian / tier / stok) ──────────────────────────
+
+/**
+ * Format CSV katalog (satu baris = satu varian ATAU produk tanpa varian):
+ * sku, external_ref, name, category, description, base_price, unit_label,
+ * is_pre_order, lead_time_days, stock, variant_sku, variant_name,
+ * variant_stock, tier_min_qty, tier_price_per_unit, image_url
+ *
+ * Produk dikelompokkan berdasarkan kolom `sku`; baris dengan `variant_sku`
+ * mengisi varian + tier harga. Stok produk = jumlah stok varian (rollup).
+ */
+export async function importCatalog(
+  csv: string,
+  filename = "katalog.csv",
+): Promise<ImportSummary> {
+  const { rows, errors } = readRows(csv);
+  const groups = new Map<string, { rows: Row[]; firstLine: number }>();
+
+  rows.forEach((row, i) => {
+    if (!row.sku) {
+      errors.push({ line: i + 2, message: "kolom `sku` kosong" });
+      return;
+    }
+    const g = groups.get(row.sku);
+    if (g) g.rows.push(row);
+    else groups.set(row.sku, { rows: [row], firstLine: i + 2 });
+  });
+
+  let created = 0;
+  let updated = 0;
+
+  for (const [sku, group] of groups) {
+    try {
+      const first = group.rows[0];
+      if (!first.name || num(first.base_price) === undefined) {
+        errors.push({ line: group.firstLine, sku, message: "`name` dan `base_price` wajib diisi" });
+        continue;
+      }
+
+      // kategori
+      let categoryId: string | undefined;
+      if (first.category) {
+        const catSlug = slugify(first.category);
+        const category = await prisma.category.upsert({
+          where: { slug: catSlug },
+          create: { name: first.category, slug: catSlug },
+          update: { name: first.category },
+        });
+        categoryId = category.id;
+      }
+
+      const existing = await prisma.product.findUnique({ where: { sku } });
+      const product = existing
+        ? await prisma.product.update({
+            where: { id: existing.id },
+            data: {
+              externalRef: first.external_ref || existing.externalRef,
+              name: first.name,
+              description: first.description || null,
+              categoryId,
+              basePrice: num(first.base_price)!,
+              unitLabel: first.unit_label || "pcs",
+              isPreOrder: truthy(first.is_pre_order),
+              leadTimeDays: num(first.lead_time_days) ?? null,
+            },
+          })
+        : await prisma.product.create({
+            data: {
+              sku,
+              externalRef: first.external_ref || null,
+              name: first.name,
+              slug: await uniqueSlug(first.name),
+              description: first.description || null,
+              categoryId,
+              basePrice: num(first.base_price)!,
+              unitLabel: first.unit_label || "pcs",
+              isPreOrder: truthy(first.is_pre_order),
+              leadTimeDays: num(first.lead_time_days) ?? null,
+            },
+          });
+
+      if (existing) updated++;
+      else created++;
+
+      // varian, tier harga, gambar
+      let variantStockSum = 0;
+      let hasVariants = false;
+      const images: { productId: string; variantId?: string; url: string }[] = [];
+
+      for (const row of group.rows) {
+        if (row.variant_sku) {
+          hasVariants = true;
+          const vStock = num(row.variant_stock) ?? 0;
+          variantStockSum += vStock;
+          const variant = await prisma.productVariant.upsert({
+            where: { sku: row.variant_sku },
+            create: {
+              sku: row.variant_sku,
+              externalRef: row.external_ref || null,
+              productId: product.id,
+              name: row.variant_name || row.variant_sku,
+              stock: vStock,
+              priceOverride: num(row.variant_price_override) ?? null,
+            },
+            update: {
+              productId: product.id,
+              name: row.variant_name || row.variant_sku,
+              stock: vStock,
+              priceOverride: num(row.variant_price_override) ?? null,
+              externalRef: row.external_ref || null,
+            },
+          });
+          if (row.image_url) {
+            images.push({ productId: product.id, variantId: variant.id, url: row.image_url });
+          }
+        } else {
+          // baris level produk tanpa varian
+          if (row.image_url) images.push({ productId: product.id, url: row.image_url });
+          variantStockSum = Math.max(variantStockSum, num(row.stock) ?? 0);
+        }
+
+        // tier harga (level produk atau varian)
+        const minQty = num(row.tier_min_qty);
+        const pricePerUnit = num(row.tier_price_per_unit);
+        if (minQty !== undefined && pricePerUnit !== undefined) {
+          const variantId = row.variant_sku
+            ? (
+                await prisma.productVariant.findUnique({
+                  where: { sku: row.variant_sku },
+                  select: { id: true },
+                })
+              )?.id
+            : undefined;
+          const found = await prisma.priceTier.findFirst({
+            where: { productId: product.id, variantId: variantId ?? null, minQty },
+          });
+          if (found) {
+            await prisma.priceTier.update({ where: { id: found.id }, data: { pricePerUnit } });
+          } else {
+            await prisma.priceTier.create({
+              data: { productId: product.id, variantId: variantId ?? null, minQty, pricePerUnit },
+            });
+          }
+        }
+      }
+
+      // rollup stok produk
+      await prisma.product.update({
+        where: { id: product.id },
+        data: {
+          stock: hasVariants
+            ? variantStockSum
+            : num(first.stock) ?? 0,
+        },
+      });
+
+      // ganti gambar produk dengan yang ada di file impor (idempotent per impor)
+      if (images.length > 0) {
+        await prisma.productImage.deleteMany({ where: { productId: product.id } });
+        await prisma.productImage.createMany({
+          data: images.map((img, i) => ({ ...img, position: i })),
+        });
+      }
+    } catch (err) {
+      errors.push({
+        line: group.firstLine,
+        sku,
+        message: err instanceof Error ? err.message : "error tidak dikenal",
+      });
+    }
+  }
+
+  const stockImport = await prisma.stockImport.create({
+    data: {
+      filename,
+      rowCount: rows.length,
+      createdCount: created,
+      updatedCount: updated,
+      errorCount: errors.length,
+      errors: errors.length ? errors : undefined,
+    },
+  });
+
+  return {
+    importId: stockImport.id,
+    filename,
+    rowCount: rows.length,
+    created,
+    updated,
+    errors,
+  };
+}
+
+// ─── Impor Bundling ─────────────────────────────────────────────────────────
+
+/**
+ * Format CSV bundling (satu baris = satu item dalam paket):
+ * bundle_sku, name, description, price, item_sku, item_variant_sku, item_qty
+ */
+export async function importBundles(
+  csv: string,
+): Promise<{ created: number; updated: number; errors: ImportRowError[] }> {
+  const { rows, errors } = readRows(csv);
+  const groups = new Map<string, Row[]>();
+  rows.forEach((row, i) => {
+    if (!row.bundle_sku) {
+      errors.push({ line: i + 2, message: "kolom `bundle_sku` kosong" });
+      return;
+    }
+    const g = groups.get(row.bundle_sku);
+    if (g) g.push(row);
+    else groups.set(row.bundle_sku, [row]);
+  });
+
+  let created = 0;
+  let updated = 0;
+
+  for (const [bundleSku, bundleRows] of groups) {
+    try {
+      const first = bundleRows[0];
+      if (!first.name || num(first.price) === undefined) {
+        errors.push({ message: `bundle ${bundleSku}: \`name\` dan \`price\` wajib diisi` });
+        continue;
+      }
+
+      const items = bundleRows
+        .filter((r) => r.item_sku)
+        .map((r) => ({ sku: r.item_sku, variantSku: r.item_variant_sku, qty: num(r.item_qty) ?? 1 }));
+
+      const existing = await prisma.bundle.findUnique({ where: { slug: slugify(bundleSku) } });
+      const bundle = existing
+        ? await prisma.bundle.update({
+            where: { id: existing.id },
+            data: { name: first.name, description: first.description || null, price: num(first.price)! },
+          })
+        : await prisma.bundle.create({
+            data: {
+              name: first.name,
+              slug: slugify(bundleSku),
+              description: first.description || null,
+              price: num(first.price)!,
+            },
+          });
+
+      if (existing) updated++;
+      else created++;
+
+      await prisma.bundleItem.deleteMany({ where: { bundleId: bundle.id } });
+      for (const item of items) {
+        const product = await prisma.product.findUnique({ where: { sku: item.sku } });
+        if (!product) {
+          errors.push({ message: `bundle ${bundleSku}: produk ${item.sku} belum diimpor — dilewati` });
+          continue;
+        }
+        const variant = item.variantSku
+          ? await prisma.productVariant.findUnique({ where: { sku: item.variantSku } })
+          : null;
+        await prisma.bundleItem.create({
+          data: { bundleId: bundle.id, productId: product.id, variantId: variant?.id ?? null, qty: item.qty },
+        });
+      }
+    } catch (err) {
+      errors.push({
+        message: `bundle ${bundleSku}: ${err instanceof Error ? err.message : "error"}`,
+      });
+    }
+  }
+
+  return { created, updated, errors };
+}

@@ -1,0 +1,384 @@
+// Prisma schema — Toko Brand Sablon (mandiri, Supabase PostgreSQL)
+// PRD v2.1 §7.2: ERP = master katalog; join key = SKU; external_ref = id produk di ERP.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Katalog ────────────────────────────────────────────────────────────────
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id           String    @id @default(cuid())
+  sku          String    @unique
+  externalRef  String? // id produk di ERP (pemetaan sync nanti)
+  name         String
+  slug         String    @unique
+  description  String?   @db.Text
+  categoryId   String?
+  category     Category? @relation(fields: [categoryId], references: [id])
+  basePrice    Decimal   @db.Decimal(12, 2) // harga 1 pcs — fallback saat tanpa tier
+  unitLabel    String?   @default("pcs")
+  isPreOrder   Boolean   @default(false)
+  leadTimeDays Int?
+  isActive     Boolean   @default(true)
+  stock        Int       @default(0) // rollup stok semua varian (hasil impor)
+  images       ProductImage[]
+  variants     ProductVariant[]
+  priceTiers   PriceTier[]
+  bundleItems  BundleItem[]
+  orderItems   OrderItem[]
+  reviews      Review[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([categoryId])
+  @@index([isActive])
+}
+
+model ProductVariant {
+  id            String         @id @default(cuid())
+  productId     String
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku           String         @unique
+  externalRef   String?
+  name          String // mis. "240ml Putih"
+  stock         Int            @default(0)
+  priceOverride Decimal?       @db.Decimal(12, 2)
+  isActive      Boolean        @default(true)
+  images        ProductImage[]
+  priceTiers    PriceTier[]
+  bundleItems   BundleItem[]
+  orderItems    OrderItem[]
+
+  @@unique([productId, name])
+}
+
+model ProductImage {
+  id        String          @id @default(cuid())
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int             @default(0)
+
+  @@index([productId])
+}
+
+// Tier harga per kuantitas — konsep toko (bukan dari ERP)
+model PriceTier {
+  id           String          @id @default(cuid())
+  productId    String
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId    String?
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  minQty       Int
+  pricePerUnit Decimal         @db.Decimal(12, 2)
+
+  @@index([productId, minQty])
+  @@index([variantId, minQty])
+}
+
+model Bundle {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String?      @db.Text
+  price       Decimal      @db.Decimal(12, 2)
+  isActive    Boolean      @default(true)
+  items       BundleItem[]
+  orderItems  OrderItem[]
+  createdAt   DateTime     @default(now())
+}
+
+model BundleItem {
+  id        String          @id @default(cuid())
+  bundleId  String
+  bundle    Bundle          @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id])
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  qty       Int             @default(1)
+
+  @@index([bundleId])
+}
+
+// Audit setiap impor katalog dari ERP (PRD F-05)
+model StockImport {
+  id           String   @id @default(cuid())
+  filename     String
+  importedAt   DateTime @default(now())
+  rowCount     Int      @default(0)
+  createdCount Int      @default(0)
+  updatedCount Int      @default(0)
+  errorCount   Int      @default(0)
+  errors       Json? // [{ line, sku, message }]
+  note         String?  @db.Text
+}
+
+// ─── Pelanggan ──────────────────────────────────────────────────────────────
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  phone     String    @unique // nomor WhatsApp — identitas utama pembeli
+  email     String?
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String?
+  recipient  String
+  phone      String
+  line1      String   @db.Text
+  district   String? // kecamatan — dasar hitung ongkir
+  city       String
+  province   String?
+  postalCode String
+  isDefault  Boolean  @default(false)
+
+  @@index([customerId])
+}
+
+// ─── Pesanan ────────────────────────────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING_PAYMENT // menunggu bayar (batas 24 jam)
+  AWAITING_DESIGN // bayaran masuk; item kustom menunggu kesepakatan desain via WA
+  IN_PRODUCTION // desain ok — produksi/pengemasan
+  SHIPPED // dikirim; resi aktif
+  DELIVERED // tercatat diterima kurir — mulai masa klaim
+  COMPLETED // selesai (konfirmasi pembeli / masa klaim habis)
+  CANCELLED // kedaluwarsa bayar / batal
+  REFUNDED // refund penuh selesai
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  number     String      @unique // mis. BRD-20261225-0001
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  status     OrderStatus @default(PENDING_PAYMENT)
+
+  subtotal      Decimal  @db.Decimal(12, 2)
+  discountTotal Decimal  @default(0) @db.Decimal(12, 2)
+  shippingCost  Decimal  @default(0) @db.Decimal(12, 2)
+  handlingFee   Decimal  @default(0) @db.Decimal(12, 2) // biaya penanganan — ditanggung pembeli
+  grandTotal    Decimal  @db.Decimal(12, 2)
+  voucherId     String?
+  voucher       Voucher? @relation(fields: [voucherId], references: [id])
+
+  // Snapshot alamat pengiriman (bertahan walau master berubah)
+  recipientName  String
+  recipientPhone String
+  addressLine    String @db.Text
+  district       String?
+  city           String
+  province       String?
+  postalCode     String
+
+  courierCode    String?
+  courierService String?
+  trackingNumber String?
+
+  paymentExpiredAt DateTime? // +24 jam dari pembuatan
+  designConfirmedAt DateTime? // desain/logo disepakati via WA
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  claimDeadlineAt DateTime? // akhir masa klaim 3x24 jam setelah diterima
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+
+  buyerNote String? @db.Text
+
+  items      OrderItem[]
+  payments   Payment[]
+  events     ShipmentEvent[]
+  complaints Complaint[]
+  reviews    Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method     String // qris | virtual_account | ...
+  gateway    String        @default("midtrans")
+  gatewayRef String?       @unique // transaction id Midtrans
+  amount     Decimal       @db.Decimal(12, 2)
+  status     PaymentStatus @default(PENDING)
+  paidAt     DateTime?
+  settledAt  DateTime?
+  refundedAt DateTime?
+  raw        Json?
+  createdAt  DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+model OrderItem {
+  id        String          @id @default(cuid())
+  orderId   String
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product?        @relation(fields: [productId], references: [id])
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  bundleId  String?
+  bundle    Bundle?         @relation(fields: [bundleId], references: [id])
+
+  // Snapshot — bertahan walau master katalog berubah
+  productName  String
+  variantName  String?
+  sku          String
+  qty          Int
+  unitPrice    Decimal       @db.Decimal(12, 2)
+  tierMinQty   Int? // tier harga yang dipakai — penting untuk ekspor ERP
+  lineTotal    Decimal       @db.Decimal(12, 2)
+  isPreOrder   Boolean       @default(false)
+  leadTimeDays Int?
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// Riwayat pelacakan resi (webhook agregator kurir)
+model ShipmentEvent {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status     String
+  description String?  @db.Text
+  occurredAt DateTime?
+  raw        Json?
+  createdAt  DateTime @default(now())
+
+  @@index([orderId])
+}
+
+// ─── Klaim & Ulasan ─────────────────────────────────────────────────────────
+
+enum ComplaintType {
+  ITEM_DAMAGED // rusak
+  ITEM_MISSING // kurang
+  WRONG_ITEM // salah kirim
+  NOT_AS_DESCRIBED // tidak sesuai deskripsi
+  NOT_ARRIVED // belum sampai
+}
+
+enum ComplaintStatus {
+  OPEN
+  INFO_REQUESTED
+  APPROVED
+  REJECTED
+  RESOLVED
+}
+
+enum RefundType {
+  FULL
+  PARTIAL
+  REPLACE
+  NONE
+}
+
+model Complaint {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type           ComplaintType
+  status         ComplaintStatus @default(OPEN)
+  reason         String          @db.Text
+  evidence       Json? // [{ url, type: "image" | "video" }]
+  refundType     RefundType?
+  refundAmount   Decimal?        @db.Decimal(12, 2)
+  resolutionNote String?         @db.Text
+  decidedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  orderId    String   @unique // verified purchase — 1 ulasan per pesanan
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  productId  String?
+  product    Product? @relation(fields: [productId], references: [id])
+  rating     Int
+  body       String?  @db.Text
+  media      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([productId])
+}
+
+// ─── Voucher & Pengaturan ───────────────────────────────────────────────────
+
+enum VoucherType {
+  PERCENT
+  FIXED
+}
+
+model Voucher {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  type        VoucherType
+  value       Decimal     @db.Decimal(12, 2)
+  minPurchase Decimal?    @db.Decimal(12, 2)
+  maxDiscount Decimal?    @db.Decimal(12, 2)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  usageLimit  Int?
+  usedCount   Int         @default(0)
+  isActive    Boolean     @default(true)
+  orders      Order[]
+  createdAt   DateTime    @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

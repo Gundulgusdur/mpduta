@@ -1,0 +1,52 @@
+/** Format angka ke Rupiah (mis. 25000 -> "Rp25.000"). */
+export function formatIDR(value: number | string): string {
+  const n = typeof value === "number" ? value : Number(value);
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number.isFinite(n) ? n : 0);
+}
+
+/** Slug URL dari teks (Bahasa Indonesia friendly). */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Nomor pesanan: BRD-YYYYMMDD-NNNN. */
+export function makeOrderNumber(seq: number, date: Date = new Date()): string {
+  const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
+  return `BRD-${ymd}-${String(seq).padStart(4, "0")}`;
+}
+
+/** Tautan wa.me dengan pesan prefill. */
+export function waLink(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+/** Label status pesanan untuk tampilan. */
+export const ORDER_STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: "Belum Bayar",
+  AWAITING_DESIGN: "Menunggu Konfirmasi Desain",
+  IN_PRODUCTION: "Diproses",
+  SHIPPED: "Dikirim",
+  DELIVERED: "Tiba — Masa Klaim",
+  COMPLETED: "Selesai",
+  CANCELLED: "Dibatalkan",
+  REFUNDED: "Dana Kembali",
+};
+
+export const COMPLAINT_TYPE_LABEL: Record<string, string> = {
+  ITEM_DAMAGED: "Rusak",
+  ITEM_MISSING: "Kurang",
+  WRONG_ITEM: "Salah Kirim",
+  NOT_AS_DESCRIBED: "Tidak Sesuai",
+  NOT_ARRIVED: "Belum Sampai",
+};
