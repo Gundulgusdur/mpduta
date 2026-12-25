@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CartBadge } from "@/components/cart/cart-badge";
 
-const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Toko Brand";
+const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 
 const NAV_LINKS = [

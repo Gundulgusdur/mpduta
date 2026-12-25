@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Toko Brand";
+const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 const COPYRIGHT_YEAR = 2026;
 

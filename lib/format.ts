@@ -18,10 +18,10 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** Nomor pesanan: BRD-YYYYMMDD-NNNN. */
+/** Nomor pesanan: DSC-YYYYMMDD-NNNN (Duta Sablon Cup). */
 export function makeOrderNumber(seq: number, date: Date = new Date()): string {
   const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
-  return `BRD-${ymd}-${String(seq).padStart(4, "0")}`;
+  return `DSC-${ymd}-${String(seq).padStart(4, "0")}`;
 }
 
 /** Tautan wa.me dengan pesan prefill. */

@@ -1,4 +1,4 @@
-# Toko Brand Sablon — Website D2C
+# Duta Sablon Cup — Website D2C
 
 Website toko untuk brand **sablon cup plastik & packaging** (D2C, satu brand).
 Spesifikasi lengkap: [`prd_toko_brand.md`](./prd_toko_brand.md) (v2.1).

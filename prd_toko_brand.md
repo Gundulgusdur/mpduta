@@ -59,7 +59,7 @@ Target angka merupakan **estimasi awal** untuk 3 bulan pertama pasca-rilis MVP d
 
 Memanfaatkan *mental model* yang sudah terbentuk di benak pembeli Indonesia agar waktu belajar mendekati nol. **Secara legal & merek:** adopsi *pola tata letak, alur navigasi, dan konvensi interaksi*, **bukan** logo, nama, maskot, atau palet eksklusif milik Shopee. Identitas visual sendiri: dominasi **biru-teal terpercaya / hijau zamrud** dengan **aksen oranye/koral hangat** hanya pada tombol aksi utama (*Beli Sekarang*, badge diskon) — nuansa aman sekaligus akrab.
 
-| Area Layar | Pola Familier (Referensi Shopee) | Adaptasi untuk Toko Brand Sablon |
+| Area Layar | Pola Familier (Referensi Shopee) | Adaptasi untuk Duta Sablon Cup |
 | :--- | :--- | :--- |
 | **Header & Navigasi Atas** | Kolom pencarian menonjol, ikon keranjang, menu akun. | Bar tipis *"Garansi Retur Jelas · Ongkir Otomatis"* + akses cepat *"Cek Status Pesanan"*. |
 | **Beranda (*Homepage*)** | Banner promo, grid ikon kategori (8–10), daftar kartu produk (2 kolom HP / 5 kolom desktop). | Kategori: Cup Sablon, Packaging, Bundling/Paket, Pre-Order. Kartu produk menampilkan harga mulai per pcs (tier terendah) & badge stok/lead time. |

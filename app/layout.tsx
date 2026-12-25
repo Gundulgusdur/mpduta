@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Toko Brand Sablon";
+const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
 
 export const metadata: Metadata = {
   title: {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: `%s — ${STORE_NAME}`,
   },
   description:
-    "Toko sablon cup plastik & packaging custom: katalog dengan tier harga per kuantitas, pre-order, dan checkout langsung — desain disepakati via WhatsApp.",
+    "Duta Sablon Cup — toko sablon cup plastik & packaging custom: tier harga per kuantitas, pre-order, dan checkout langsung — desain disepakati via WhatsApp.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

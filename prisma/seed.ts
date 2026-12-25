@@ -117,12 +117,12 @@ async function main() {
     update: {},
   });
 
-  const existingOrder = await prisma.order.findUnique({ where: { number: "BRD-DEMO-0001" } });
+  const existingOrder = await prisma.order.findUnique({ where: { number: "DSC-DEMO-0001" } });
   if (!existingOrder) {
     const now = new Date();
     await prisma.order.create({
       data: {
-        number: "BRD-DEMO-0001",
+        number: "DSC-DEMO-0001",
         customerId: customer.id,
         status: "PENDING_PAYMENT",
         subtotal: 30000,
