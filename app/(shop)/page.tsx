@@ -59,18 +59,6 @@ interface HomeProps {
   searchParams: Promise<{ q?: string; kategori?: string }>;
 }
 
-const CATEGORY_EMOJI: { match: RegExp; emoji: string }[] = [
-  { match: /cup|gelas|mug/i, emoji: "🥤" },
-  { match: /pack|box|kotak|kemas/i, emoji: "📦" },
-  { match: /tas|bag|goodie/i, emoji: "🛍️" },
-  { match: /label|stiker|sticker/i, emoji: "🏷️" },
-  { match: /banner|cetak|print/i, emoji: "🖨️" },
-];
-
-function categoryEmoji(name: string): string {
-  return CATEGORY_EMOJI.find((c) => c.match.test(name))?.emoji ?? "🛒";
-}
-
 /** Ubah produk DB menjadi data kartu + item keranjang untuk varian default. */
 function buildCard(p: HomeProduct): ProductCardData {
   const basePrice = Number(p.basePrice);
@@ -413,35 +401,32 @@ export default async function HomePage({ searchParams }: HomeProps) {
               </Link>
             ) : null}
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-4">
+          <div className="mt-3 flex flex-wrap gap-2">
             {categories.map((c) => {
               const active = c.slug === kategori;
               return (
                 <Link
                   key={c.id}
                   href={active ? "/" : `/?kategori=${c.slug}#produk`}
-                  className="group flex w-20 flex-col items-center gap-1.5 text-center"
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors",
+                    active
+                      ? "border-shopee bg-shopee-light text-shopee"
+                      : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900",
+                  )}
                 >
-                  <span
-                    className={cn(
-                      "flex h-14 w-14 items-center justify-center rounded-full border text-2xl transition-colors",
-                      active
-                        ? "border-shopee bg-shopee-light"
-                        : "border-neutral-200 bg-neutral-50 group-hover:border-shopee group-hover:bg-shopee-soft",
-                    )}
-                  >
-                    {categoryEmoji(c.name)}
-                  </span>
-                  <span
-                    className={cn(
-                      "line-clamp-2 text-[11px] leading-tight",
-                      active
-                        ? "font-semibold text-shopee"
-                        : "text-neutral-600 group-hover:text-shopee",
-                    )}
-                  >
-                    {c.name}
-                  </span>
+                  {c.name}
+                  {c._count.products > 0 ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+                        active ? "bg-shopee text-white" : "bg-neutral-100 text-neutral-500",
+                      )}
+                    >
+                      {c._count.products}
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}
