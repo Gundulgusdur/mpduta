@@ -16,6 +16,8 @@ export interface CreateOrderInput {
   province?: string;
   postalCode?: string;
   buyerNote?: string;
+  /** Kode layanan pengiriman yang dipilih pembeli (kosong = layanan aktif pertama). */
+  shippingCode?: string;
 }
 
 export interface CreateOrderResult {

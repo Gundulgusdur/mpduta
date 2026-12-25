@@ -103,6 +103,32 @@ async function main() {
   await prisma.bundleItem.create({ data: { bundleId: bundle.id, productId: cup240.id, variantId: putih.id, qty: 100 } });
   await prisma.bundleItem.create({ data: { bundleId: bundle.id, productId: box.id, qty: 20 } });
 
+  // ─── Layanan pengiriman (tarif flat manual) ─────────────────
+  const SHIPPING = [
+    { code: "jne-reg", name: "JNE REG", courier: "JNE", service: "REG", flatCost: 18000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 1 },
+    { code: "jnt-ez", name: "J&T Express EZ", courier: "J&T", service: "EZ", flatCost: 17000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 2 },
+    { code: "sicepat-best", name: "SiCepat BEST", courier: "SiCepat", service: "BEST", flatCost: 16000, etaMinDays: 2, etaMaxDays: 4, sortOrder: 3 },
+    { code: "anteraja-reg", name: "Anteraja REG", courier: "Anteraja", service: "REG", flatCost: 16000, etaMinDays: 2, etaMaxDays: 5, sortOrder: 4 },
+    { code: "go-send", name: "GoSend Instant", courier: "GoSend", service: "Instant", flatCost: 25000, etaMinDays: 0, etaMaxDays: 1, sortOrder: 5, description: "Khusus Jabodetabek — kurir langsung antar hari yang sama." },
+    { code: "ambil-sendiri", name: "Ambil Sendiri", courier: "Ambil Sendiri", service: "Pickup", flatCost: 0, etaMinDays: 0, etaMaxDays: 1, sortOrder: 6, description: "Ambil di alamat toko (gratis ongkir)." },
+  ];
+  for (const s of SHIPPING) {
+    await prisma.shippingMethod.upsert({
+      where: { code: s.code },
+      create: s,
+      update: {
+        name: s.name,
+        courier: s.courier,
+        service: s.service,
+        flatCost: s.flatCost,
+        etaMinDays: s.etaMinDays,
+        etaMaxDays: s.etaMaxDays,
+        sortOrder: s.sortOrder,
+        ...(s.description ? { description: s.description } : {}),
+      },
+    });
+  }
+
   // ─── Voucher ───────────────────────────────────────────────
   await prisma.voucher.upsert({
     where: { code: "SABLON10" },
@@ -162,7 +188,9 @@ async function main() {
     });
   }
 
-  console.log("Seed selesai ✔  (kategori, 2 produk + varian/tier, 1 bundling, voucher, 1 pesanan demo)");
+  console.log(
+    "Seed selesai ✔  (kategori, 2 produk + varian/tier, 1 bundling, 6 layanan pengiriman, voucher, 1 pesanan demo)",
+  );
 }
 
 main()

@@ -13,19 +13,49 @@ import {
 } from "@/lib/cart";
 import { createOrderAction } from "@/lib/order/actions";
 
+export interface CheckoutShippingMethod {
+  code: string;
+  name: string;
+  courier: string;
+  service: string | null;
+  description: string | null;
+  flatCost: number;
+  etaMinDays: number | null;
+  etaMaxDays: number | null;
+}
+
 interface Props {
   handlingFee: number;
+  freeShippingMin: number | null;
+  shippingNote: string;
+  expiryHours: number;
+  shippingMethods: CheckoutShippingMethod[];
 }
 
 const inputCls =
   "h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
 const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
-export function CheckoutForm({ handlingFee }: Props) {
+function etaLabel(m: CheckoutShippingMethod): string {
+  if (!m.etaMinDays && !m.etaMaxDays) return "estimasi fleksibel";
+  if (m.etaMinDays !== null && m.etaMaxDays !== null) return `estimasi ${m.etaMinDays}–${m.etaMaxDays} hari`;
+  return `estimasi ${m.etaMinDays ?? m.etaMaxDays} hari`;
+}
+
+export function CheckoutForm({
+  handlingFee,
+  freeShippingMin,
+  shippingNote,
+  expiryHours,
+  shippingMethods,
+}: Props) {
   const router = useRouter();
   const items = useCartItems();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shippingCode, setShippingCode] = useState<string>(
+    shippingMethods[0]?.code ?? "",
+  );
   const [form, setForm] = useState({
     recipientName: "",
     recipientPhone: "",
@@ -38,7 +68,11 @@ export function CheckoutForm({ handlingFee }: Props) {
   });
 
   const subtotal = useMemo(() => cartSubtotal(items), [items]);
-  const grandTotal = subtotal + handlingFee;
+  const selectedMethod = shippingMethods.find((m) => m.code === shippingCode) ?? null;
+  const isFreeShipping =
+    freeShippingMin !== null && subtotal >= freeShippingMin && selectedMethod !== null;
+  const shippingCost = selectedMethod ? (isFreeShipping ? 0 : selectedMethod.flatCost) : 0;
+  const grandTotal = subtotal + shippingCost + handlingFee;
 
   function set(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -52,6 +86,7 @@ export function CheckoutForm({ handlingFee }: Props) {
     const result = await createOrderAction({
       items: items.map((i) => ({ slug: i.slug, variantId: i.variantId, qty: i.qty })),
       ...form,
+      shippingCode: shippingCode || undefined,
     });
     if (result.ok && result.number) {
       // keranjang dikosongkan setelah pesanan berhasil dibuat
@@ -173,7 +208,87 @@ export function CheckoutForm({ handlingFee }: Props) {
           </div>
           <p className="mt-3 rounded-xl bg-shopee-soft px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
             Desain/logo disepakati via WhatsApp setelah pesanan masuk. Batas waktu pembayaran{" "}
-            <strong className="text-neutral-700">24 jam</strong>.
+            <strong className="text-neutral-700">{expiryHours} jam</strong>.
+          </p>
+        </section>
+
+        {/* Pengiriman */}
+        <section className="rounded-xl border border-neutral-200/70 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-neutral-900">Pengiriman</h2>
+            {freeShippingMin !== null ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium",
+                  isFreeShipping ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500",
+                )}
+              >
+                {isFreeShipping
+                  ? "Gratis ongkir aktif 🎉"
+                  : `Gratis ongkir min. belanja ${formatIDR(freeShippingMin)}`}
+              </span>
+            ) : null}
+          </div>
+
+          {shippingMethods.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-shopee-soft px-3 py-2.5 text-[12px] leading-relaxed text-neutral-500">
+              Belum ada layanan kurir aktif — ongkir dikonfirmasi admin via WhatsApp setelah pesanan masuk.
+            </p>
+          ) : (
+            <div role="radiogroup" aria-label="Pilih layanan pengiriman" className="mt-3 space-y-2">
+              {shippingMethods.map((m) => {
+                const active = m.code === shippingCode;
+                const cost = freeShippingMin !== null && subtotal >= freeShippingMin ? 0 : m.flatCost;
+                return (
+                  <label
+                    key={m.code}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors",
+                      active
+                        ? "border-shopee bg-shopee-light"
+                        : "border-neutral-200 hover:border-neutral-300",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="shippingCode"
+                      value={m.code}
+                      checked={active}
+                      onChange={() => setShippingCode(m.code)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#d9480f]"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[13px] font-semibold text-neutral-900">{m.name}</span>
+                        <span className="text-[11px] text-neutral-400">{etaLabel(m)}</span>
+                      </span>
+                      {m.description ? (
+                        <span className="mt-0.5 block text-[11px] leading-snug text-neutral-500">
+                          {m.description}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 text-[13px] font-bold",
+                        cost === 0 ? "text-emerald-600" : "text-neutral-900",
+                      )}
+                    >
+                      {cost === 0 ? "Gratis" : formatIDR(cost)}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {shippingNote ? (
+            <p className="mt-3 rounded-xl bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+              {shippingNote}
+            </p>
+          ) : null}
+          <p className="mt-2 text-[11px] text-neutral-400">
+            Tarif & estimasi berdasarkan kurir yang tersedia — admin mengonfirmasi resi saat paket dikirim.
           </p>
         </section>
       </div>
@@ -192,8 +307,10 @@ export function CheckoutForm({ handlingFee }: Props) {
               <span className="text-neutral-800">{formatIDR(handlingFee)}</span>
             </p>
             <p className="flex justify-between text-neutral-600">
-              <span>Ongkir</span>
-              <span className="text-neutral-400">dihitung saat pilih kurir</span>
+              <span>Ongkir{selectedMethod ? ` · ${selectedMethod.name}` : ""}</span>
+              <span className={cn("font-medium", shippingCost === 0 ? "text-emerald-600" : "text-neutral-800")}>
+                {shippingCost === 0 ? "Gratis" : formatIDR(shippingCost)}
+              </span>
             </p>
             <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
               <span className="font-medium text-neutral-900">Total</span>
@@ -216,7 +333,7 @@ export function CheckoutForm({ handlingFee }: Props) {
             {busy ? "Membuat pesanan…" : "Buat Pesanan"}
           </button>
           <p className="mt-2 text-center text-[11px] text-neutral-400">
-            Pembayaran online (QRIS/VA) menyusul — sementara konfirmasi via WhatsApp.
+            Bayar online (QRIS / Virtual Account) — pesanan dibuat dulu, lalu bayar dalam {expiryHours} jam.
           </p>
 
           <ul className="mt-4 space-y-1.5 border-t border-neutral-100 pt-3 text-[11px] text-neutral-500">

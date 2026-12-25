@@ -7,7 +7,7 @@ import { put } from "@vercel/blob";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
-import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
+import { DEFAULT_SETTINGS, parseStoreSettings, parseStoreProfile } from "@/lib/admin/settings";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -554,6 +554,149 @@ export async function deleteBundleAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/bundle");
   revalidatePath("/");
   redirect("/admin/bundle?pesan=Bundle dihapus");
+}
+
+// ─── Pengiriman (layanan kurir manual + alamat asal toko) ───────────────────
+
+export async function saveShippingMethodAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const courier = String(formData.get("courier") ?? "").trim();
+  let code = String(formData.get("code") ?? "").trim().toLowerCase().replace(/\s+/g, "-");
+  if (!name || !courier) redirect("/admin/pengiriman?galat=data");
+  if (!code) code = slugify(`${courier}-${name}`) || `kurir-${Date.now().toString(36)}`;
+
+  const flatCost = Math.max(0, numOrNull(formData.get("flatCost")) ?? 0);
+  const etaMin = numOrNull(formData.get("etaMinDays"));
+  const etaMax = numOrNull(formData.get("etaMaxDays"));
+  const data = {
+    code,
+    name,
+    courier,
+    service: String(formData.get("service") ?? "").trim() || null,
+    description: String(formData.get("description") ?? "").trim() || null,
+    flatCost,
+    etaMinDays: etaMin !== null && etaMin >= 0 ? Math.floor(etaMin) : null,
+    etaMaxDays: etaMax !== null && etaMax >= 0 ? Math.floor(etaMax) : null,
+    sortOrder: Math.max(0, Math.round(numOrNull(formData.get("sortOrder")) ?? 0)),
+    isActive: formData.get("isActive") === "on",
+  };
+
+  try {
+    if (id) {
+      const existing = await prisma.shippingMethod.findUnique({ where: { id }, select: { code: true } });
+      // kode unik — kalau bentrok dengan layanan lain, biarkan kode lama
+      if (existing && existing.code !== code) {
+        const taken = await prisma.shippingMethod.findUnique({
+          where: { code },
+          select: { id: true },
+        });
+        if (taken && taken.id !== id) data.code = existing.code;
+      }
+      await prisma.shippingMethod.update({ where: { id }, data });
+    } else {
+      const taken = await prisma.shippingMethod.findUnique({ where: { code }, select: { id: true } });
+      if (taken) {
+        data.code = `${code}-${Date.now().toString(36).slice(-4)}`;
+      }
+      await prisma.shippingMethod.create({ data });
+    }
+  } catch {
+    redirect("/admin/pengiriman?galat=simpan");
+  }
+
+  revalidatePath("/admin/pengiriman");
+  revalidatePath("/checkout");
+  redirect("/admin/pengiriman?pesan=Layanan pengiriman tersimpan");
+}
+
+export async function toggleShippingMethodAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const method = await prisma.shippingMethod.findUnique({ where: { id }, select: { isActive: true } });
+  if (method) {
+    await prisma.shippingMethod.update({ where: { id }, data: { isActive: !method.isActive } });
+  }
+  revalidatePath("/admin/pengiriman");
+  revalidatePath("/checkout");
+}
+
+export async function deleteShippingMethodAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  if (id) {
+    try {
+      await prisma.shippingMethod.delete({ where: { id } });
+      revalidatePath("/admin/pengiriman");
+      revalidatePath("/checkout");
+      redirect("/admin/pengiriman?pesan=Layanan pengiriman dihapus");
+    } catch {
+      // sudah dipakai pesanan — nonaktifkan saja
+      await prisma.shippingMethod.update({ where: { id }, data: { isActive: false } }).catch(() => {});
+      revalidatePath("/admin/pengiriman");
+      revalidatePath("/checkout");
+      redirect("/admin/pengiriman?pesan=Layanan dinonaktifkan karena pernah dipakai pesanan");
+    }
+  }
+  redirect("/admin/pengiriman");
+}
+
+/** Alamat asal toko (pengirim paket) — disimpan di SiteSetting "profil".address. */
+export async function saveStoreOriginAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const current = parseStoreProfile(
+    (await prisma.siteSetting.findUnique({ where: { key: "profil" } }))?.value,
+  );
+  const address = {
+    pic: String(formData.get("pic") ?? "").trim(),
+    phone: String(formData.get("phone") ?? "").replace(/\D/g, ""),
+    line1: String(formData.get("line1") ?? "").trim(),
+    district: String(formData.get("district") ?? "").trim(),
+    city: String(formData.get("city") ?? "").trim(),
+    province: String(formData.get("province") ?? "").trim(),
+    postalCode: String(formData.get("postalCode") ?? "").trim(),
+  };
+  await prisma.siteSetting.upsert({
+    where: { key: "profil" },
+    create: {
+      key: "profil",
+      value: { ...current, address } as unknown as Prisma.InputJsonValue,
+    },
+    update: { value: { ...current, address } as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath("/admin/pengiriman");
+  revalidatePath("/admin/toko");
+  redirect("/admin/pengiriman?pesan=Alamat asal toko tersimpan");
+}
+
+/** Aturan ongkir: gratis ongkir minimal belanja + catatan pengiriman (kunci "toko"). */
+export async function saveShippingRulesAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const current = parseStoreSettings(
+    (await prisma.siteSetting.findUnique({ where: { key: "toko" } }))?.value,
+  );
+  const rawFree = String(formData.get("freeShippingMin") ?? "").trim();
+  const freeShippingMin = rawFree === "" ? null : numOrNull(rawFree);
+
+  const settings = {
+    ...current,
+    shipping: {
+      freeShippingMin: freeShippingMin !== null && freeShippingMin > 0 ? freeShippingMin : null,
+      note: String(formData.get("shippingNote") ?? "").trim(),
+    },
+  };
+
+  await prisma.siteSetting.upsert({
+    where: { key: "toko" },
+    create: { key: "toko", value: settings as unknown as Prisma.InputJsonValue },
+    update: { value: settings as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath("/admin/pengiriman");
+  revalidatePath("/admin/pengaturan");
+  revalidatePath("/checkout");
+  revalidatePath("/");
+  redirect("/admin/pengiriman?pesan=Aturan ongkir tersimpan");
 }
 
 // ─── Pesanan ────────────────────────────────────────────────────────────────

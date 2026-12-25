@@ -237,7 +237,7 @@ model ShippingMethod {
   code        String   @unique // mis. jne-reg, jnt-ez, ambil-sendiri
   name        String // mis. "JNE REG"
   courier     String // JNE / J&T / SiCepat / Anteraja / GoSend / Ambil Sendiri
-  service     String // REG / YES / EZ / BEST / Instan
+  service     String? // REG / YES / EZ / BEST / Instan
   description String?
   flatCost    Decimal  @default(0) @db.Decimal(12, 2)
   etaMinDays  Int?

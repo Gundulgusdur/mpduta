@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { makeOrderNumber } from "@/lib/format";
-import { DEFAULT_SETTINGS } from "@/lib/admin/settings";
+import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
 import type { CreateOrderInput, CreateOrderResult } from "@/lib/order/types";
 
 /**
@@ -110,20 +110,40 @@ export async function createOrderAction(
 
     const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
 
-    // Biaya penanganan dari pengaturan toko (default 2000)
-    let handlingFee = DEFAULT_SETTINGS.handlingFee;
+    // Pengaturan toko: biaya penanganan, gratis ongkir, batas bayar
+    let settings = DEFAULT_SETTINGS;
     try {
       const setting = await prisma.siteSetting.findUnique({ where: { key: "toko" } });
-      const value = setting?.value as { handlingFee?: number } | null | undefined;
-      if (typeof value?.handlingFee === "number") handlingFee = value.handlingFee;
+      settings = parseStoreSettings(setting?.value);
     } catch {
       // pengaturan belum ada — pakai default
     }
-    const grandTotal = subtotal + handlingFee;
+
+    // Layanan pengiriman: tarif flat manual, gratis ongkir bila subtotal memenuhi syarat
+    let shipping: { id: string; name: string; cost: number } | null = null;
+    try {
+      const methods = await prisma.shippingMethod.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { flatCost: "asc" }],
+      });
+      const chosen =
+        methods.find((m) => m.code === (input.shippingCode ?? "").trim()) ?? methods[0] ?? null;
+      if (chosen) {
+        const freeMin = settings.shipping.freeShippingMin;
+        const cost = freeMin !== null && subtotal >= freeMin ? 0 : Number(chosen.flatCost);
+        shipping = { id: chosen.id, name: chosen.name, cost };
+      }
+    } catch {
+      // tabel ShippingMethod belum ada — ongkos 0
+    }
+
+    const shippingCost = shipping?.cost ?? 0;
+    const handlingFee = settings.handlingFee;
+    const grandTotal = subtotal + shippingCost + handlingFee;
 
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
-    const expiredAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const expiredAt = new Date(Date.now() + settings.payment.expiryHours * 60 * 60 * 1000);
 
     let orderNumber: string | null = null;
     for (let attempt = 0; attempt < 5 && !orderNumber; attempt++) {
@@ -143,7 +163,8 @@ export async function createOrderAction(
               status: "PENDING_PAYMENT",
               subtotal,
               discountTotal: 0,
-              shippingCost: 0,
+              shippingCost,
+              shippingMethodId: shipping?.id ?? null,
               handlingFee,
               grandTotal,
               recipientName: name,
