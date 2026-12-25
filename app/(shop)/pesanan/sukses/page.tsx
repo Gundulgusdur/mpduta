@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { formatIDR } from "@/lib/format";
+import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
+import { PayButton } from "@/components/shop/pay-button";
 
 // Halaman sukses membaca pesanan — blocking render.
 export const instant = false;
@@ -59,7 +60,9 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
         <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
           <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
             <p className="text-[11px] uppercase tracking-wide text-neutral-400">Status</p>
-            <p className="mt-0.5 font-semibold text-shopee">Belum Bayar</p>
+            <p className="mt-0.5 font-semibold text-shopee">
+              {ORDER_STATUS_LABEL[order.status] ?? order.status}
+            </p>
           </div>
           <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
             <p className="text-[11px] uppercase tracking-wide text-neutral-400">Total</p>
@@ -125,22 +128,22 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
             setelah desain disepakati.
           </li>
           <li>
-            Pembayaran online (QRIS/VA) segera tersedia — untuk sementara konfirmasi & bayar
-            via WhatsApp.
+            Klik <strong>Bayar Sekarang</strong> untuk QRIS/Virtual Account/e-wallet — batas 24 jam.
           </li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">
+          {order.status === "PENDING_PAYMENT" ? <PayButton orderNumber={order.number} /> : null}
           <a
             href={`https://wa.me/62${(order.customer.phone || "").replace(/\D/g, "").replace(/^62/, "")}?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center rounded-sm bg-shopee px-5 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+            className="inline-flex h-10 items-center rounded-sm border border-shopee px-5 text-sm font-semibold text-shopee transition-colors hover:bg-shopee-light"
           >
             💬 Konfirmasi via WhatsApp
           </a>
           <Link
             href="/pesanan"
-            className="inline-flex h-10 items-center rounded-sm border border-shopee px-5 text-sm font-semibold text-shopee transition-colors hover:bg-shopee-light"
+            className="inline-flex h-10 items-center rounded-sm border border-neutral-200 px-5 text-sm font-semibold text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
           >
             Lacak Pesanan
           </Link>
