@@ -48,6 +48,11 @@ export default async function PesananPage({ searchParams }: Props) {
     status: string;
     grandTotal: unknown;
     createdAt: Date;
+    courierCode: string | null;
+    courierService: string | null;
+    trackingNumber: string | null;
+    claimDeadlineAt: Date | null;
+    shippingMethod: { name: string } | null;
     items: { productName: string; variantName: string | null; qty: number }[];
   }[] = [];
   let counts: Record<string, number> = {};
@@ -62,7 +67,10 @@ export default async function PesananPage({ searchParams }: Props) {
         where: whereStatus ? { status: { in: whereStatus } } : undefined,
         orderBy: { createdAt: "desc" },
         take: 20,
-        include: { items: { select: { productName: true, variantName: true, qty: true } } },
+        include: {
+          items: { select: { productName: true, variantName: true, qty: true } },
+          shippingMethod: { select: { name: true } },
+        },
       }),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
     ]);
@@ -196,6 +204,40 @@ export default async function PesananPage({ searchParams }: Props) {
                     </div>
                   ))}
                 </div>
+
+                {/* Pengiriman & masa klaim */}
+                {o.trackingNumber || o.shippingMethod || o.status === "DELIVERED" ? (
+                  <div className="space-y-1.5 border-t border-neutral-100 px-4 py-2.5 text-xs">
+                    {o.shippingMethod || o.courierCode ? (
+                      <p className="text-neutral-500">
+                        Kurir:{" "}
+                        <span className="font-medium text-neutral-700">
+                          {o.shippingMethod?.name ??
+                            [o.courierCode?.toUpperCase(), o.courierService].filter(Boolean).join(" — ")}
+                        </span>
+                        {o.trackingNumber ? (
+                          <>
+                            {" · "}Resi{" "}
+                            <span className="font-mono font-semibold text-neutral-800">
+                              {o.trackingNumber}
+                            </span>
+                          </>
+                        ) : null}
+                      </p>
+                    ) : null}
+                    {o.status === "DELIVERED" && o.claimDeadlineAt && o.claimDeadlineAt > new Date() ? (
+                      <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-800">
+                        Masa klaim 3×24 jam sampai{" "}
+                        {o.claimDeadlineAt.toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                        })}
+                        .{o.trackingNumber ? "" : " Resi dikirim admin via WhatsApp."}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 {/* Footer total */}
                 <div className="flex items-center justify-end gap-2 border-t border-neutral-100 px-4 py-2.5 text-sm">

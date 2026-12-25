@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
@@ -41,6 +42,7 @@ function dayEnd(raw: string | undefined): Date | null {
 }
 
 export default async function AdminLaporanPage({ searchParams }: Props) {
+  await io();
   const sp = await searchParams;
   const periode = PERIODES.some((p) => p.key === sp.periode) ? (sp.periode ?? "30") : "30";
 
