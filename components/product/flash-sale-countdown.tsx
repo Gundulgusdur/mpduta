@@ -16,7 +16,7 @@ function formatRemaining(): { h: string; m: string; s: string } {
 }
 
 const BOX =
-  "flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-800 px-1 text-[11px] font-bold tabular-nums text-white";
+  "flex h-5 min-w-5 items-center justify-center rounded-xl bg-neutral-800 px-1 text-[11px] font-bold tabular-nums text-white";
 
 /** Hitung mundur sampai tengah malam (reset harian) — hanya tampilan promo. */
 export function FlashSaleCountdown() {

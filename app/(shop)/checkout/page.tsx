@@ -24,7 +24,7 @@ export default async function CheckoutPage() {
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-semibold text-neutral-900">Checkout</h1>
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-shopee-light px-2.5 py-1 text-[11px] font-medium text-shopee">
+        <span className="inline-flex items-center gap-1.5 rounded-xl bg-shopee-light px-2.5 py-1 text-[11px] font-medium text-shopee">
           🛡️ Garansi retur 3×24 jam · Desain via WhatsApp
         </span>
       </div>

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const instant = false;
 
 const inputCls =
-  "h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
+  "h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
 const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 function loadSettings(value: unknown): StoreSettings {
@@ -153,7 +153,7 @@ export default async function AdminPengaturanPage() {
               </div>
             </div>
 
-            <p className="rounded-sm bg-shopee-soft px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+            <p className="rounded-xl bg-shopee-soft px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
               Voucher dibuat personal terikat nomor WhatsApp pelanggan (kolom <code>boundPhone</code>),
               satu kali pakai, dan tampil di halaman Lacak Pesanan begitu syarat tercapai. Checkout
               memvalidasi kecocokan nomor WA — kode tidak bisa dipakai orang lain.
@@ -163,7 +163,7 @@ export default async function AdminPengaturanPage() {
 
         <button
           type="submit"
-          className="h-10 rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+          className="h-10 rounded-xl bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
         >
           Simpan Pengaturan
         </button>

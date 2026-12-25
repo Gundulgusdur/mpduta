@@ -14,11 +14,11 @@ export function SiteFooter() {
   const waDigits = WHATSAPP.replace(/\D/g, "");
 
   return (
-    <footer className="mt-8 border-t-4 border-shopee bg-white">
+    <footer className="mt-8 border-t border-neutral-200 bg-white">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-1">
-          <p className="flex items-center gap-2 font-bold text-shopee">
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-shopee text-sm font-black text-white">
+          <p className="flex items-center gap-2 font-bold text-neutral-900">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-shopee text-sm font-black text-white">
               {STORE_NAME.trim().charAt(0).toUpperCase() || "B"}
             </span>
             {STORE_NAME}
@@ -58,7 +58,7 @@ export function SiteFooter() {
           <p className="text-xs font-bold uppercase tracking-wider text-neutral-800">Pengiriman</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {["JNE", "J&T", "SiCepat", "AnterAja", "RajaOngkir"].map((k) => (
-              <span key={k} className="rounded-sm border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] text-neutral-500">
+              <span key={k} className="rounded-xl border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] text-neutral-500">
                 {k}
               </span>
             ))}
@@ -72,7 +72,7 @@ export function SiteFooter() {
           <p className="text-xs font-bold uppercase tracking-wider text-neutral-800">Pembayaran</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {["QRIS", "Virtual Account", "E-Wallet", "Midtrans"].map((k) => (
-              <span key={k} className="rounded-sm border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] text-neutral-500">
+              <span key={k} className="rounded-xl border border-neutral-200 bg-neutral-50 px-2 py-1 text-[11px] text-neutral-500">
                 {k}
               </span>
             ))}

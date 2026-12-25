@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 export const instant = false;
 
 const inputCls =
-  "h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
+  "h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
 const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 export default async function AdminVoucherPage() {
@@ -52,7 +52,7 @@ export default async function AdminVoucherPage() {
       {/* Form buat voucher */}
       <form
         action={createVoucherAction}
-        className="grid gap-3 rounded-sm border border-neutral-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-7"
+        className="grid gap-3 rounded-xl border border-neutral-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-7"
       >
         <div className="sm:col-span-1">
           <label className={labelCls} htmlFor="code">Kode</label>
@@ -92,7 +92,7 @@ export default async function AdminVoucherPage() {
         <div className="flex items-end sm:col-span-2 lg:col-span-2">
           <button
             type="submit"
-            className="h-9 rounded-sm bg-shopee px-5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+            className="h-9 rounded-xl bg-shopee px-5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
           >
             + Buat Voucher
           </button>
@@ -100,15 +100,15 @@ export default async function AdminVoucherPage() {
       </form>
 
       {dbError ? (
-        <div className="rounded-sm border border-dashed border-neutral-300 bg-white p-5 text-sm text-neutral-500">
+        <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-5 text-sm text-neutral-500">
           Database belum terhubung.
         </div>
       ) : vouchers.length === 0 ? (
-        <div className="rounded-sm bg-white p-6 text-center text-sm text-neutral-500">
+        <div className="rounded-xl border border-neutral-200/60 bg-white p-6 text-center text-sm text-neutral-500">
           Belum ada voucher.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-neutral-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs uppercase tracking-wide text-neutral-400">
@@ -153,7 +153,7 @@ export default async function AdminVoucherPage() {
                         <input type="hidden" name="id" value={v.id} />
                         <button
                           type="submit"
-                          className="rounded-sm px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
+                          className="rounded-xl px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
                         >
                           {v.isActive ? "Nonaktifkan" : "Aktifkan"}
                         </button>
@@ -162,7 +162,7 @@ export default async function AdminVoucherPage() {
                         <input type="hidden" name="id" value={v.id} />
                         <button
                           type="submit"
-                          className="rounded-sm px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                          className="rounded-xl px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-500"
                         >
                           Hapus
                         </button>

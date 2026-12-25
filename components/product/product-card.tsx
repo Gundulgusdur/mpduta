@@ -24,14 +24,13 @@ interface Props {
   className?: string;
 }
 
-/** Kartu produk gaya Shopee: foto persegi, harga oranye, badge diskon, tombol keranjang. */
 export function ProductCard({ product: p, className }: Props) {
   const href = `/produk/${p.slug}`;
 
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-sm border border-neutral-200/70 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-shopee hover:shadow-[0_2px_12px_rgba(0,0,0,0.10)]",
+        "group relative flex flex-col overflow-hidden rounded-xl border border-neutral-200/70 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_6px_20px_rgba(0,0,0,0.07)]",
         className,
       )}
     >
@@ -45,19 +44,19 @@ export function ProductCard({ product: p, className }: Props) {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-shopee-light to-neutral-100 text-xs text-neutral-400">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-shopee-soft to-neutral-100 text-xs text-neutral-400">
             Foto produk
           </div>
         )}
 
         {p.isPreOrder && p.leadTimeDays ? (
-          <span className="absolute left-0 top-0 z-[2] rounded-br-sm bg-shopee px-1.5 py-1 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute left-2 top-2 z-[2] rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold leading-tight text-shopee shadow-sm backdrop-blur">
             PO ±{p.leadTimeDays} hari
           </span>
         ) : null}
 
         {p.discountPct > 0 ? (
-          <span className="absolute right-0 top-0 z-[2] bg-shopee-yellow px-1.5 py-1 text-[10px] font-bold leading-none text-shopee">
+          <span className="absolute right-2 top-2 z-[2] rounded-full bg-shopee px-2 py-0.5 text-[10px] font-bold leading-tight text-white shadow-sm">
             -{p.discountPct}%
           </span>
         ) : null}
@@ -65,8 +64,8 @@ export function ProductCard({ product: p, className }: Props) {
         <Link href={href} className="absolute inset-0 z-[1]" aria-label={`Lihat ${p.name}`} />
 
         {/* Overlay hover (desktop) */}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] hidden justify-center bg-gradient-to-t from-black/45 to-transparent px-2 pb-2 pt-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:flex">
-          <span className="w-full rounded-sm bg-shopee py-1.5 text-center text-xs font-semibold text-white shadow">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] hidden justify-center bg-gradient-to-t from-black/40 to-transparent px-2 pb-2 pt-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:flex">
+          <span className="w-full rounded-lg bg-ink/90 py-1.5 text-center text-xs font-semibold text-white shadow backdrop-blur-sm">
             Beli Sekarang
           </span>
         </span>
@@ -78,8 +77,8 @@ export function ProductCard({ product: p, className }: Props) {
       </div>
 
       {/* Info produk */}
-      <Link href={href} className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <p className="line-clamp-2 min-h-[2.5em] text-[13px] leading-tight text-neutral-800 transition-colors group-hover:text-shopee">
+      <Link href={href} className="flex flex-1 flex-col gap-1.5 p-3">
+        <p className="line-clamp-2 min-h-[2.5em] text-[13px] leading-snug text-neutral-800 transition-colors group-hover:text-ink">
           {p.name}
         </p>
 

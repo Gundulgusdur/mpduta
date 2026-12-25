@@ -43,7 +43,7 @@ export function PayButton({ orderNumber, className, label = "Bayar Sekarang" }: 
         onClick={handlePay}
         disabled={busy}
         className={cn(
-          "inline-flex h-10 items-center rounded-sm bg-shopee px-5 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark",
+          "inline-flex h-10 items-center rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800",
           busy && "opacity-60",
           className,
         )}
@@ -51,7 +51,7 @@ export function PayButton({ orderNumber, className, label = "Bayar Sekarang" }: 
         {busy ? "Menyiapkan pembayaran…" : `💳 ${label}`}
       </button>
       {error ? (
-        <p className="mt-2 rounded-sm bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-700">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-700">
           {error} — sementara ini silakan konfirmasi pembayaran via WhatsApp.
         </p>
       ) : null}

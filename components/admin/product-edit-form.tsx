@@ -52,7 +52,7 @@ interface Props {
 }
 
 const inputCls =
-  "h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
+  "h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
 const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 export function ProductEditForm({ product, categories, saved }: Props) {
@@ -67,13 +67,13 @@ export function ProductEditForm({ product, categories, saved }: Props) {
       <input type="hidden" name="id" value={product.id} />
 
       {saved ? (
-        <p className="rounded-sm bg-[#e8f7f5] px-3 py-2 text-xs font-medium text-success">
+        <p className="rounded-xl bg-[#e8f7f5] px-3 py-2 text-xs font-medium text-success">
           ✓ Perubahan tersimpan.
         </p>
       ) : null}
 
       {/* Informasi dasar */}
-      <section className="rounded-sm border border-neutral-200 bg-white p-4">
+      <section className="rounded-xl border border-neutral-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Informasi Dasar</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -91,7 +91,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
           </div>
           <div>
             <label className={labelCls}>SKU (identik ERP)</label>
-            <p className="flex h-9 items-center rounded-sm bg-neutral-50 px-2.5 font-mono text-xs text-neutral-500">
+            <p className="flex h-9 items-center rounded-xl bg-neutral-50 px-2.5 font-mono text-xs text-neutral-500">
               {product.sku}
             </p>
           </div>
@@ -102,7 +102,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
               name="description"
               defaultValue={product.description ?? ""}
               rows={3}
-              className="min-h-16 w-full rounded-sm border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+              className="min-h-16 w-full rounded-xl border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
             />
           </div>
         </div>
@@ -112,7 +112,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
       </section>
 
       {/* Harga & stok */}
-      <section className="rounded-sm border border-neutral-200 bg-white p-4">
+      <section className="rounded-xl border border-neutral-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Harga, Stok & Pre-Order</h2>
         <div className="grid gap-3 sm:grid-cols-4">
           <div>
@@ -149,7 +149,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
 
       {/* Varian */}
       {product.variants.length > 0 ? (
-        <section className="rounded-sm border border-neutral-200 bg-white p-4">
+        <section className="rounded-xl border border-neutral-200 bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Varian</h2>
           <div className="space-y-2">
             {product.variants.map((v) => (
@@ -181,13 +181,13 @@ export function ProductEditForm({ product, categories, saved }: Props) {
       ) : null}
 
       {/* Tier harga */}
-      <section className="rounded-sm border border-neutral-200 bg-white p-4">
+      <section className="rounded-xl border border-neutral-200 bg-white p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-neutral-900">Tier Harga Grosir (level produk)</h2>
           <button
             type="button"
             onClick={() => setTiers((t) => [...t, { minQty: (t[t.length - 1]?.minQty ?? 0) + 12, pricePerUnit: 0 }])}
-            className="rounded-sm border border-shopee px-2.5 py-1 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
+            className="rounded-xl border border-shopee px-2.5 py-1 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
           >
             + Tambah tier
           </button>
@@ -228,7 +228,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
                   type="button"
                   aria-label="Hapus tier"
                   onClick={() => setTiers((rows) => rows.filter((_, i) => i !== idx))}
-                  className="flex h-9 items-center justify-center rounded-sm text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                  className="flex h-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-500"
                 >
                   ✕
                 </button>
@@ -239,7 +239,7 @@ export function ProductEditForm({ product, categories, saved }: Props) {
       </section>
 
       {/* Gambar */}
-      <section className="rounded-sm border border-neutral-200 bg-white p-4">
+      <section className="rounded-xl border border-neutral-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Foto Produk (URL)</h2>
         {images.length === 0 ? (
           <p className="text-xs text-neutral-400">Belum ada foto — kartu produk menampilkan placeholder.</p>
@@ -272,14 +272,14 @@ export function ProductEditForm({ product, categories, saved }: Props) {
       <div className="flex items-center gap-2">
         <button
           type="submit"
-          className="h-10 rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+          className="h-10 rounded-xl bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
         >
           Simpan Perubahan
         </button>
         <Link
           href={`/produk/${product.slug}`}
           target="_blank"
-          className="rounded-sm border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
+          className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
         >
           Lihat di toko ↗
         </Link>

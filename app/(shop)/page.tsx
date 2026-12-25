@@ -199,38 +199,40 @@ export default async function HomePage({ searchParams }: HomeProps) {
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
       {/* Banner + promo */}
       <section className="grid gap-3 lg:grid-cols-3">
-        <div className="relative overflow-hidden rounded-sm bg-gradient-to-r from-shopee via-[#f25c35] to-[#ff8a4c] p-6 text-white sm:p-8 lg:col-span-2">
-          <span className="pointer-events-none absolute -right-10 -top-14 h-52 w-52 rounded-full bg-white/10" />
-          <span className="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full bg-white/10" />
-          <span className="pointer-events-none absolute bottom-6 right-10 hidden text-7xl opacity-20 sm:block">
+        <div className="relative overflow-hidden rounded-2xl border border-neutral-200/70 bg-white p-6 sm:p-8 lg:col-span-2">
+          <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-shopee-light" />
+          <span className="pointer-events-none absolute -bottom-24 right-20 h-44 w-44 rounded-full bg-shopee-soft" />
+          <span className="pointer-events-none absolute bottom-6 right-10 hidden text-7xl opacity-15 sm:block">
             🥤
           </span>
 
-          <p className="relative inline-flex rounded-sm bg-white/20 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider">
+          <p className="relative inline-flex items-center gap-1.5 rounded-full bg-shopee-light px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-shopee">
+            <span className="h-1.5 w-1.5 rounded-full bg-shopee" />
             Toko Resmi · Produksi Sendiri
           </p>
-          <h1 className="relative mt-3 max-w-md text-2xl font-extrabold leading-tight sm:text-3xl">
-            Sablon Cup Plastik &amp; Packaging Custom
+          <h1 className="relative mt-4 max-w-lg text-3xl font-extrabold leading-[1.1] tracking-tight text-neutral-900 sm:text-4xl">
+            Sablon Cup Plastik &amp;{" "}
+            <span className="text-shopee">Packaging Custom</span>
           </h1>
-          <p className="relative mt-2 max-w-md text-sm leading-relaxed text-white/90">
+          <p className="relative mt-3 max-w-md text-sm leading-relaxed text-neutral-500">
             Harga grosir makin murah sesuai jumlah. Desain/logo disepakati via WhatsApp
             setelah pesanan masuk.
           </p>
-          <div className="relative mt-5 flex flex-wrap gap-2">
+          <div className="relative mt-6 flex flex-wrap items-center gap-2.5">
             <a
               href="#produk"
-              className="rounded-sm bg-white px-4 py-2 text-sm font-semibold text-shopee shadow-sm transition-colors hover:bg-shopee-light"
+              className="inline-flex h-11 items-center rounded-lg bg-ink px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-neutral-800"
             >
               Belanja Sekarang
             </a>
             <a
               href="#flash-sale"
-              className="rounded-sm border border-white/70 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              className="inline-flex h-11 items-center rounded-lg border border-neutral-200 px-5 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
             >
               Lihat Flash Sale
             </a>
           </div>
-          <ul className="relative mt-5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/90">
+          <ul className="relative mt-6 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-neutral-500">
             <li>✓ Garansi retur 3×24 jam</li>
             <li>✓ Tier harga transparan</li>
             <li>✓ Pre-order dengan lead time jelas</li>
@@ -241,7 +243,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
           {vouchers.map((v) => (
             <div
               key={v.id}
-              className="flex flex-1 items-center gap-3 rounded-sm border border-dashed border-shopee bg-white p-3.5"
+              className="flex flex-1 items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3.5"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shopee-light text-xl">
                 🎟️
@@ -257,14 +259,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
                   </p>
                 ) : null}
               </div>
-              <span className="ml-auto hidden shrink-0 rounded-sm bg-shopee-light px-2 py-1 text-[10px] font-semibold text-shopee sm:inline">
+              <span className="ml-auto hidden shrink-0 rounded-xl bg-shopee-light px-2 py-1 text-[10px] font-semibold text-shopee sm:inline">
                 Tersedia
               </span>
             </div>
           ))}
 
           {bundle ? (
-            <div className="flex flex-1 flex-col justify-between rounded-sm border border-neutral-200 bg-white p-3.5">
+            <div className="flex flex-1 flex-col justify-between rounded-xl border border-neutral-200 bg-white p-3.5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-shopee">
                   Paket Hemat
@@ -288,7 +290,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-sm bg-shopee px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+                    className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
                   >
                     Pesan via WA
                   </a>
@@ -298,7 +300,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
           ) : null}
 
           {vouchers.length === 0 && !bundle && !dbError ? (
-            <div className="flex flex-1 flex-col justify-center rounded-sm border border-dashed border-shopee/40 bg-white p-4 text-xs text-neutral-500">
+            <div className="flex flex-1 flex-col justify-center rounded-xl border border-neutral-200 bg-white p-4 text-xs text-neutral-500">
               <p className="text-sm font-semibold text-neutral-800">Belanja grosir makin hemat</p>
               <ul className="mt-1.5 space-y-1">
                 <li>✓ Tier harga otomatis per jumlah</li>
@@ -311,7 +313,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
       </section>
 
       {/* Strip kepercayaan — pola konversi: jawab keraguan di atas lipatan */}
-      <section className="mt-3 grid grid-cols-2 gap-2 rounded-sm bg-white p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
+      <section className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-neutral-200/60 bg-white p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
         {[
           { icon: "🏭", title: "Produksi Sendiri", desc: "Kualitas & harga pabrik, tanpa perantara" },
           { icon: "🛡️", title: "Garansi 3×24 Jam", desc: "Retur jika cacat cetak / salah kirim" },
@@ -332,7 +334,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {/* Cara pesan 3 langkah — hapus rasa takut "ribet" (pola Arka) */}
       {!isFiltered ? (
-        <section className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+        <section className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
           <h2 className="text-sm font-bold text-neutral-800">Cara Pesan — 3 Langkah Saja</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {[
@@ -368,13 +370,16 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {/* Flash Sale */}
       {!isFiltered && !dbError && flashCards.length > 0 ? (
-        <section id="flash-sale" className="mt-3 scroll-mt-28 rounded-sm bg-white p-3 sm:p-4">
+        <section id="flash-sale" className="mt-3 scroll-mt-28 rounded-xl border border-neutral-200/60 bg-white p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-extrabold italic tracking-tight text-shopee">
-                ⚡ FLASH SALE
+              <span className="text-base font-bold tracking-tight text-neutral-900">
+                Flash Sale
               </span>
-              <span className="hidden text-xs font-medium text-shopee sm:inline">
+              <span className="rounded-full bg-shopee-light px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-shopee">
+                Harga Spesial
+              </span>
+              <span className="hidden text-xs font-medium text-neutral-500 sm:inline">
                 Berakhir dalam
               </span>
               <FlashSaleCountdown />
@@ -393,7 +398,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {/* Kategori */}
       {categories.length > 0 ? (
-        <section id="kategori" className="mt-3 scroll-mt-28 rounded-sm bg-white p-4">
+        <section id="kategori" className="mt-3 scroll-mt-28 rounded-xl border border-neutral-200/60 bg-white p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-neutral-800">Kategori Pilihan</h2>
             {isFiltered ? (
@@ -440,7 +445,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {/* Produk */}
       <section id="produk" className="mt-3 scroll-mt-28">
-        <div className="rounded-sm bg-white px-4 py-3">
+        <div className="rounded-xl border border-neutral-200/60 bg-white px-4 py-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-800">
             {q
               ? `Hasil pencarian "${q}"`
@@ -454,7 +459,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
         </div>
 
         {dbError ? (
-          <div className="mt-3 rounded-sm border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+          <div className="mt-3 rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
             <p className="font-medium text-neutral-800">Database belum terhubung</p>
             <p className="mt-1">
               Jalankan <code className="rounded bg-neutral-100 px-1">npm run db:push</code> lalu{" "}
@@ -463,7 +468,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             </p>
           </div>
         ) : products.length === 0 ? (
-          <div className="mt-3 rounded-sm bg-white px-6 py-10 text-center text-sm text-neutral-500">
+          <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white px-6 py-10 text-center text-sm text-neutral-500">
             <p className="text-4xl">🔍</p>
             <p className="mt-3 font-medium text-neutral-800">
               {isFiltered ? "Produk tidak ditemukan" : "Katalog masih kosong"}
@@ -477,14 +482,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
               {isFiltered ? (
                 <Link
                   href="/"
-                  className="rounded-sm bg-shopee px-4 py-2 text-xs font-semibold text-white hover:bg-shopee-dark"
+                  className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
                 >
                   Lihat Semua Produk
                 </Link>
               ) : (
                 <Link
                   href="/admin/impor"
-                  className="rounded-sm bg-shopee px-4 py-2 text-xs font-semibold text-white hover:bg-shopee-dark"
+                  className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
                 >
                   Impor Katalog
                 </Link>
@@ -502,7 +507,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {/* Testimoni — social proof dekat titik keputusan */}
       {!isFiltered && !dbError ? (
-        <section className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+        <section className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
           <h2 className="text-sm font-bold text-neutral-800">Apa Kata Pelanggan</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
@@ -527,7 +532,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             ].map((t) => (
               <figure
                 key={t.name}
-                className="flex flex-col rounded-sm border border-neutral-100 bg-neutral-50 p-4"
+                className="flex flex-col rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-4"
               >
                 <div className="text-xs tracking-widest text-amber-400" aria-label="5 dari 5 bintang">
                   ★★★★★

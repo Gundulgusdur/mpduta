@@ -3,15 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shopee/40 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-shopee text-white hover:bg-shopee-dark",
-        coral:
-          "bg-gradient-to-r from-[#ff7337] to-shopee text-white shadow-sm hover:brightness-95",
-        outline: "border border-shopee bg-white text-shopee hover:bg-shopee-light",
-        secondary: "bg-shopee-light text-shopee hover:bg-[#ffe4d9]",
+        default: "bg-ink text-white hover:bg-neutral-800",
+        coral: "bg-ink text-white shadow-sm hover:bg-neutral-800",
+        outline: "border border-neutral-300 bg-white text-ink hover:border-ink",
+        secondary: "bg-shopee-light text-shopee hover:bg-[#f8e4d8]",
         ghost: "text-neutral-700 hover:bg-neutral-100",
       },
       size: {

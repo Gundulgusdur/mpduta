@@ -78,7 +78,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         </div>
         <Link
           href="/admin/impor"
-          className="rounded-sm border border-shopee px-3 py-1.5 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
+          className="rounded-xl border border-shopee px-3 py-1.5 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
         >
           + Impor dari ERP
         </Link>
@@ -96,7 +96,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         <select
           name="status"
           defaultValue={status}
-          className="h-9 rounded-sm border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+          className="h-9 rounded-xl border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
           aria-label="Filter status"
         >
           <option value="semua">Semua status</option>
@@ -105,7 +105,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         </select>
         <button
           type="submit"
-          className="h-9 rounded-sm bg-shopee px-4 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+          className="h-9 rounded-xl bg-shopee px-4 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
         >
           Filter
         </button>
@@ -117,15 +117,15 @@ export default async function AdminProdukPage({ searchParams }: Props) {
       </form>
 
       {dbError ? (
-        <div className="rounded-sm border border-dashed border-neutral-300 bg-white p-5 text-sm text-neutral-500">
+        <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-5 text-sm text-neutral-500">
           Database belum terhubung.
         </div>
       ) : products.length === 0 ? (
-        <div className="rounded-sm bg-white p-6 text-center text-sm text-neutral-500">
+        <div className="rounded-xl border border-neutral-200/60 bg-white p-6 text-center text-sm text-neutral-500">
           Tidak ada produk yang cocok dengan filter.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-neutral-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs uppercase tracking-wide text-neutral-400">
@@ -163,7 +163,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={`/admin/produk/${p.id}`}
-                        className="rounded-sm border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
+                        className="rounded-xl border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
                       >
                         Edit
                       </Link>
@@ -172,7 +172,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                         <input type="hidden" name="active" value={p.isActive ? "0" : "1"} />
                         <button
                           type="submit"
-                          className="rounded-sm px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
+                          className="rounded-xl px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
                           title={p.isActive ? "Sembunyikan dari toko" : "Tampilkan di toko"}
                         >
                           {p.isActive ? "Sembunyikan" : "Tampilkan"}

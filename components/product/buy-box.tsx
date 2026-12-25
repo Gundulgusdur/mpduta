@@ -118,9 +118,9 @@ export function BuyBox(data: BuyBoxData) {
   return (
     <div className="space-y-5">
       {/* Blok harga */}
-      <div className="rounded-sm bg-shopee-soft px-4 py-3">
+      <div className="rounded-xl bg-shopee-soft px-4 py-3.5 ring-1 ring-shopee/10">
         <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-          <span className="text-3xl font-bold leading-none text-shopee">
+          <span className="text-3xl font-bold leading-none tracking-tight text-neutral-900">
             {formatIDR(unitPrice)}
           </span>
           <span className="pb-0.5 text-sm text-neutral-500">/{data.unitLabel}</span>
@@ -129,7 +129,7 @@ export function BuyBox(data: BuyBoxData) {
               <span className="pb-0.5 text-sm text-neutral-400 line-through">
                 {formatIDR(data.basePrice)}
               </span>
-              <span className="mb-0.5 rounded-sm bg-shopee px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+              <span className="mb-0.5 rounded-full bg-shopee px-2 py-0.5 text-[11px] font-bold leading-none text-white">
                 -{discountPct}%
               </span>
             </>
@@ -155,7 +155,7 @@ export function BuyBox(data: BuyBoxData) {
                 onClick={() => setVariantId(v.id)}
                 disabled={v.stock <= 0}
                 className={cn(
-                  "rounded-sm border px-3 py-1.5 text-sm transition-colors",
+                  "rounded-xl border px-3 py-1.5 text-sm transition-colors",
                   v.id === variantId
                     ? "border-shopee bg-shopee-light font-medium text-shopee"
                     : "border-neutral-200 bg-white text-neutral-700 hover:border-shopee hover:text-shopee",
@@ -179,7 +179,7 @@ export function BuyBox(data: BuyBoxData) {
           ) : null}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <div className="flex h-9 items-center overflow-hidden rounded-sm border border-neutral-300">
+          <div className="flex h-9 items-center overflow-hidden rounded-xl border border-neutral-300">
             <button
               type="button"
               aria-label="Kurangi jumlah"
@@ -215,7 +215,7 @@ export function BuyBox(data: BuyBoxData) {
                   type="button"
                   onClick={() => setQty(q)}
                   className={cn(
-                    "rounded-sm border px-2.5 py-1.5 text-xs transition-colors",
+                    "rounded-xl border px-2.5 py-1.5 text-xs transition-colors",
                     qty === q
                       ? "border-shopee bg-shopee-light font-semibold text-shopee"
                       : "border-neutral-200 bg-white text-neutral-500 hover:border-shopee hover:text-shopee",
@@ -236,7 +236,7 @@ export function BuyBox(data: BuyBoxData) {
 
       {/* Tabel tier grosir */}
       {sortedTiers.length > 0 && (
-        <div className="overflow-hidden rounded-sm border border-neutral-200">
+        <div className="overflow-hidden rounded-xl border border-neutral-200">
           <p className="flex items-center gap-1.5 border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold text-neutral-700">
             🏷️ Harga Grosir
           </p>
@@ -298,7 +298,7 @@ export function BuyBox(data: BuyBoxData) {
         <button
           type="button"
           onClick={handleBuyNow}
-          className={cn(buttonVariants({ variant: "coral", size: "lg" }), "flex-1")}
+          className={cn(buttonVariants({ variant: "default", size: "lg" }), "flex-1")}
         >
           Beli Sekarang
         </button>
@@ -308,13 +308,13 @@ export function BuyBox(data: BuyBoxData) {
         href={waHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 rounded-sm border border-neutral-200 bg-white py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-success hover:text-success"
+        className="flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-success hover:text-success"
       >
         💬 Chat WhatsApp — konsultasi desain &amp; logo
       </a>
 
       {/* Jaminan */}
-      <ul className="grid gap-2 rounded-sm border border-neutral-100 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
+      <ul className="grid gap-2 rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
         <li className="flex items-center gap-1.5">🛡️ Garansi retur 3×24 jam</li>
         <li className="flex items-center gap-1.5">📝 Desain disepakati via WhatsApp</li>
         <li className="flex items-center gap-1.5">

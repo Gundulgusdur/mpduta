@@ -79,7 +79,7 @@ export default async function PesananPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto max-w-4xl px-3 py-3 sm:px-4 sm:py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/60 bg-white px-4 py-3">
         <div>
           <h1 className="text-base font-semibold text-neutral-900">Pesanan Saya</h1>
           <p className="mt-0.5 text-[11px] text-neutral-400">
@@ -88,14 +88,14 @@ export default async function PesananPage({ searchParams }: Props) {
         </div>
         <Link
           href="/#produk"
-          className="rounded-sm border border-shopee px-3 py-1.5 text-xs font-medium text-shopee transition-colors hover:bg-shopee-light"
+          className="rounded-xl border border-shopee px-3 py-1.5 text-xs font-medium text-shopee transition-colors hover:bg-shopee-light"
         >
           Belanja Lagi
         </Link>
       </div>
 
       {/* Tab status */}
-      <div className="no-scrollbar mt-3 flex overflow-x-auto rounded-sm bg-white">
+      <div className="no-scrollbar mt-3 flex overflow-x-auto rounded-xl border border-neutral-200/60 bg-white">
         {TABS.map((tab) => {
           const active = tab.key === activeTab;
           const href = tab.key === "semua" ? "/pesanan" : `/pesanan?status=${tab.key}`;
@@ -128,13 +128,13 @@ export default async function PesananPage({ searchParams }: Props) {
       </div>
 
       {dbError ? (
-        <div className="mt-3 rounded-sm border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <div className="mt-3 rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
           Database belum terhubung. Jalankan{" "}
           <code className="rounded bg-neutral-200 px-1">npm run db:push</code> lalu{" "}
           <code className="rounded bg-neutral-200 px-1">npm run db:seed</code>.
         </div>
       ) : orders.length === 0 ? (
-        <div className="mt-3 rounded-sm bg-white px-6 py-12 text-center">
+        <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white px-6 py-12 text-center">
           <p className="text-4xl">📦</p>
           <p className="mt-3 text-sm font-medium text-neutral-800">
             {activeTab === "semua"
@@ -146,7 +146,7 @@ export default async function PesananPage({ searchParams }: Props) {
           </p>
           <Link
             href="/#produk"
-            className="mt-4 inline-flex h-9 items-center rounded-sm bg-shopee px-5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+            className="mt-4 inline-flex h-9 items-center rounded-lg bg-ink px-5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
           >
             Mulai Belanja
           </Link>
@@ -156,7 +156,7 @@ export default async function PesananPage({ searchParams }: Props) {
           {orders.map((o) => {
             const tone = statusTone(o.status);
             return (
-              <article key={o.id} className="overflow-hidden rounded-sm bg-white">
+              <article key={o.id} className="overflow-hidden rounded-xl border border-neutral-200/60 bg-white">
                 {/* Header kartu */}
                 <div
                   className={cn(

@@ -12,7 +12,7 @@ export function CartBadge() {
     <Link
       href="/keranjang"
       aria-label={`Keranjang belanja${count > 0 ? `, ${count} barang` : ""}`}
-      className="relative flex h-10 items-center gap-1.5 rounded-sm bg-white/15 px-3 text-sm font-medium text-white transition-colors hover:bg-white/25"
+      className="relative flex h-10 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:text-neutral-950"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
         <path
@@ -25,7 +25,7 @@ export function CartBadge() {
       </svg>
       <span className="hidden sm:inline">Keranjang</span>
       {count > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-shopee bg-white px-1 text-[11px] font-bold leading-none text-shopee shadow-sm">
+        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-shopee px-1 text-[11px] font-bold leading-none text-white shadow-sm">
           {count > 99 ? "99+" : count}
         </span>
       )}

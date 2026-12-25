@@ -76,7 +76,7 @@ export default async function AdminDashboard() {
   return (
     <div className="space-y-5">
       {dbError && (
-        <div className="rounded-sm border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           Database belum terhubung — jalankan <code className="rounded bg-amber-100 px-1">npm run db:push</code>{" "}
           lalu <code className="rounded bg-amber-100 px-1">npm run db:seed</code>, atau impor katalog.
         </div>
@@ -158,13 +158,13 @@ export default async function AdminDashboard() {
             <div className="mt-3 flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
               <a
                 href="/api/export/orders"
-                className="rounded-sm bg-shopee px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+                className="rounded-xl bg-shopee px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
               >
                 ⬇ Ekspor Pesanan CSV
               </a>
               <Link
                 href="/admin/impor"
-                className="rounded-sm border border-shopee px-3 py-1.5 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
+                className="rounded-xl border border-shopee px-3 py-1.5 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
               >
                 Impor Katalog CSV
               </Link>

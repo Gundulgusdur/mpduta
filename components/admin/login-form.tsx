@@ -22,18 +22,18 @@ export function LoginForm() {
           autoFocus
           autoComplete="current-password"
           placeholder="••••••••••••"
-          className="h-10 w-full rounded-sm border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+          className="h-10 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
         />
       </div>
 
       {state?.error ? (
-        <p className="rounded-sm bg-red-50 px-3 py-2 text-xs text-red-600">{state.error}</p>
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">{state.error}</p>
       ) : null}
 
       <button
         type="submit"
         disabled={pending}
-        className="h-10 w-full rounded-sm bg-shopee text-sm font-semibold text-white transition-colors hover:bg-shopee-dark disabled:opacity-50"
+        className="h-10 w-full rounded-xl bg-shopee text-sm font-semibold text-white transition-colors hover:bg-shopee-dark disabled:opacity-50"
       >
         {pending ? "Memeriksa…" : "Masuk Panel Admin"}
       </button>

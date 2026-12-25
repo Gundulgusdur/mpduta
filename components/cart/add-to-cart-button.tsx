@@ -35,7 +35,7 @@ export function AddToCartButton({ item, className }: Props) {
       title={added ? "Ditambahkan ✓" : "Tambah ke keranjang"}
       className={cn(
         "inline-flex items-center justify-center transition-colors",
-        added ? "bg-success text-white" : "bg-white text-shopee hover:bg-shopee hover:text-white",
+        added ? "bg-success text-white" : "bg-ink text-white hover:bg-shopee",
         className,
       )}
     >

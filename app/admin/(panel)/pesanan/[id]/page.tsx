@@ -70,7 +70,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         {/* Kiri: item & pembayaran */}
         <div className="space-y-4">
-          <section className="rounded-sm border border-neutral-200 bg-white p-4">
+          <section className="rounded-xl border border-neutral-200 bg-white p-4">
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Item Pesanan</h2>
             <ul className="divide-y divide-neutral-100 text-sm">
               {order.items.map((it) => (
@@ -114,7 +114,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
           </section>
 
           {order.payments.length > 0 ? (
-            <section className="rounded-sm border border-neutral-200 bg-white p-4">
+            <section className="rounded-xl border border-neutral-200 bg-white p-4">
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Pembayaran</h2>
               <ul className="space-y-2 text-sm">
                 {order.payments.map((pay) => (
@@ -135,7 +135,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
           ) : null}
 
           {order.complaints.length > 0 ? (
-            <section className="rounded-sm border border-neutral-200 bg-white p-4">
+            <section className="rounded-xl border border-neutral-200 bg-white p-4">
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Komplain / Klaim</h2>
               <ul className="space-y-2 text-sm">
                 {order.complaints.map((c) => (
@@ -150,7 +150,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
 
         {/* Kanan: pelanggan, alamat, aksi */}
         <div className="space-y-4">
-          <section className="rounded-sm border border-neutral-200 bg-white p-4 text-sm">
+          <section className="rounded-xl border border-neutral-200 bg-white p-4 text-sm">
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Pelanggan</h2>
             <p className="font-medium text-neutral-800">{order.customer.name}</p>
             <p className="text-xs text-neutral-500">WA: +{order.customer.phone}</p>
@@ -163,13 +163,13 @@ export default async function AdminPesananDetailPage({ params }: Props) {
               <p>Telp: {order.recipientPhone}</p>
             </div>
             {order.buyerNote ? (
-              <p className="mt-3 rounded-sm bg-shopee-soft px-2.5 py-2 text-xs text-neutral-600">
+              <p className="mt-3 rounded-xl bg-shopee-soft px-2.5 py-2 text-xs text-neutral-600">
                 Catatan pembeli: {order.buyerNote}
               </p>
             ) : null}
           </section>
 
-          <form action={saveOrderAction} className="space-y-3 rounded-sm border border-neutral-200 bg-white p-4">
+          <form action={saveOrderAction} className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
             <input type="hidden" name="id" value={order.id} />
             <h2 className="text-sm font-semibold text-neutral-900">Perbarui Pesanan</h2>
             <div>
@@ -178,7 +178,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
                 id="status"
                 name="status"
                 defaultValue={order.status}
-                className="h-9 w-full rounded-sm border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                className="h-9 w-full rounded-xl border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>{ORDER_STATUS_LABEL[s] ?? s}</option>
@@ -187,19 +187,19 @@ export default async function AdminPesananDetailPage({ params }: Props) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="courierCode">Kode kurir</label>
-              <input id="courierCode" name="courierCode" defaultValue={order.courierCode ?? ""} placeholder="jne / sicepat…" className="h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
+              <input id="courierCode" name="courierCode" defaultValue={order.courierCode ?? ""} placeholder="jne / sicepat…" className="h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="courierService">Layanan</label>
-              <input id="courierService" name="courierService" defaultValue={order.courierService ?? ""} placeholder="REG / YES…" className="h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
+              <input id="courierService" name="courierService" defaultValue={order.courierService ?? ""} placeholder="REG / YES…" className="h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="trackingNumber">No. resi</label>
-              <input id="trackingNumber" name="trackingNumber" defaultValue={order.trackingNumber ?? ""} placeholder="…" className="h-9 w-full rounded-sm border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
+              <input id="trackingNumber" name="trackingNumber" defaultValue={order.trackingNumber ?? ""} placeholder="…" className="h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee" />
             </div>
             <button
               type="submit"
-              className="h-10 w-full rounded-sm bg-shopee text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+              className="h-10 w-full rounded-xl bg-shopee text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
             >
               Simpan Perubahan
             </button>
@@ -209,7 +209,7 @@ export default async function AdminPesananDetailPage({ params }: Props) {
             href={`https://wa.me/${order.customer.phone}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block rounded-sm border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-neutral-700 transition-colors hover:border-success hover:text-success"
+            className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-neutral-700 transition-colors hover:border-success hover:text-success"
           >
             💬 Hubungi pembeli via WhatsApp
           </a>

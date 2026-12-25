@@ -45,7 +45,7 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
       {/* Header sukses */}
-      <div className="rounded-sm bg-white p-6 text-center sm:p-8">
+      <div className="rounded-xl border border-neutral-200/60 bg-white p-6 text-center sm:p-8">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f7f5] text-3xl text-success">
           ✓
         </div>
@@ -53,22 +53,22 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
         <p className="mt-1 text-sm text-neutral-500">
           Simpan nomor pesanan ini untuk melacak & konfirmasi desain.
         </p>
-        <p className="mt-4 inline-block rounded-sm bg-shopee-soft px-5 py-2.5 font-mono text-xl font-bold tracking-wide text-shopee">
+        <p className="mt-4 inline-block rounded-xl bg-shopee-soft px-5 py-2.5 font-mono text-xl font-bold tracking-wide text-shopee">
           {order.number}
         </p>
 
         <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
-          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+          <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
             <p className="text-[11px] uppercase tracking-wide text-neutral-400">Status</p>
             <p className="mt-0.5 font-semibold text-shopee">
               {ORDER_STATUS_LABEL[order.status] ?? order.status}
             </p>
           </div>
-          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+          <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
             <p className="text-[11px] uppercase tracking-wide text-neutral-400">Total</p>
             <p className="mt-0.5 font-semibold text-neutral-900">{formatIDR(String(order.grandTotal))}</p>
           </div>
-          <div className="rounded-sm border border-neutral-100 bg-neutral-50 p-3">
+          <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
             <p className="text-[11px] uppercase tracking-wide text-neutral-400">Bayar sebelum</p>
             <p className="mt-0.5 font-semibold text-neutral-900">
               {order.paymentExpiredAt?.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) ?? "24 jam"}
@@ -78,7 +78,7 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
       </div>
 
       {/* Rincian */}
-      <div className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+      <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-neutral-900">Rincian Pesanan</h2>
         <ul className="mt-2 divide-y divide-neutral-100 border-t border-neutral-100 text-sm">
           {order.items.map((it) => (
@@ -119,7 +119,7 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
       </div>
 
       {/* Langkah selanjutnya */}
-      <div className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+      <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-neutral-900">Langkah Selanjutnya</h2>
         <ol className="mt-2 list-inside list-decimal space-y-1.5 text-sm text-neutral-600">
           <li>Simpan nomor pesanan <strong>{order.number}</strong> untuk lacak pesanan.</li>
@@ -137,19 +137,19 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
             href={`https://wa.me/62${(order.customer.phone || "").replace(/\D/g, "").replace(/^62/, "")}?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center rounded-sm border border-shopee px-5 text-sm font-semibold text-shopee transition-colors hover:bg-shopee-light"
+            className="inline-flex h-10 items-center rounded-xl border border-shopee px-5 text-sm font-semibold text-shopee transition-colors hover:bg-shopee-light"
           >
             💬 Konfirmasi via WhatsApp
           </a>
           <Link
             href="/pesanan"
-            className="inline-flex h-10 items-center rounded-sm border border-neutral-200 px-5 text-sm font-semibold text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
+            className="inline-flex h-10 items-center rounded-xl border border-neutral-200 px-5 text-sm font-semibold text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
           >
             Lacak Pesanan
           </Link>
           <Link
             href="/#produk"
-            className="inline-flex h-10 items-center rounded-sm px-4 py-2.5 text-sm font-medium text-neutral-500 hover:text-shopee"
+            className="inline-flex h-10 items-center rounded-xl px-4 py-2.5 text-sm font-medium text-neutral-500 hover:text-shopee"
           >
             Lanjut belanja
           </Link>

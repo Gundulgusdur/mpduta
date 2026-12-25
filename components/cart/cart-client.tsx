@@ -24,7 +24,7 @@ export function CartClient() {
   return (
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
       {items.length === 0 ? (
-        <div className="rounded-sm bg-white px-6 py-14 text-center">
+        <div className="rounded-xl border border-neutral-200/60 bg-white px-6 py-14 text-center">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-shopee-soft text-4xl">
             🛒
           </div>
@@ -36,7 +36,7 @@ export function CartClient() {
           </p>
           <Link
             href="/#produk"
-            className="mt-5 inline-flex h-10 items-center rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+            className="mt-5 inline-flex h-10 items-center rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
           >
             Mulai Belanja
           </Link>
@@ -44,7 +44,7 @@ export function CartClient() {
       ) : (
         <>
           {/* Tabel keranjang (desktop) */}
-          <div className="hidden overflow-hidden rounded-sm bg-white md:block">
+          <div className="hidden overflow-hidden rounded-xl border border-neutral-200/60 bg-white md:block">
             <div className="grid grid-cols-[minmax(0,1fr)_130px_140px_140px_56px] items-center gap-2 border-b border-neutral-100 px-4 py-3 text-xs text-neutral-500">
               <span>Produk</span>
               <span className="text-center">Harga Satuan</span>
@@ -65,7 +65,7 @@ export function CartClient() {
                   <div className="flex min-w-0 items-center gap-3">
                     <Link
                       href={href}
-                      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400"
+                      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400"
                     >
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -100,7 +100,7 @@ export function CartClient() {
                   </div>
 
                   <div className="flex justify-center">
-                    <div className="flex h-8 items-center overflow-hidden rounded-sm border border-neutral-300">
+                    <div className="flex h-8 items-center overflow-hidden rounded-xl border border-neutral-300">
                       <button
                         type="button"
                         aria-label="Kurangi jumlah"
@@ -142,7 +142,7 @@ export function CartClient() {
                     onClick={() => removeFromCart(item.slug, item.variantId)}
                     aria-label={`Hapus ${item.name}`}
                     title="Hapus"
-                    className="flex h-8 w-8 items-center justify-center justify-self-center rounded-sm text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
+                    className="flex h-8 w-8 items-center justify-center justify-self-center rounded-xl text-neutral-400 transition-colors hover:bg-shopee-light hover:text-shopee"
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M9 7V4.5h6V7m-8 0 1 13h8l1-13M10 11v5.5M14 11v5.5" />
@@ -159,11 +159,11 @@ export function CartClient() {
               const key = itemKey(item);
               const unit = unitPriceForQty(item, item.qty);
               return (
-                <div key={key} className="rounded-sm bg-white p-3">
+                <div key={key} className="rounded-xl border border-neutral-200/70 bg-white p-3">
                   <div className="flex gap-2.5">
                     <Link
                       href={`/produk/${item.slug}`}
-                      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400"
+                      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-neutral-50 text-[10px] text-neutral-400"
                     >
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -195,7 +195,7 @@ export function CartClient() {
                     </div>
                   </div>
                   <div className="mt-2 flex items-center justify-between pl-6">
-                    <div className="flex h-7 items-center overflow-hidden rounded-sm border border-neutral-300">
+                    <div className="flex h-7 items-center overflow-hidden rounded-xl border border-neutral-300">
                       <button
                         type="button"
                         aria-label="Kurangi jumlah"
@@ -225,7 +225,7 @@ export function CartClient() {
             })}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm bg-white px-4 py-3 text-sm">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/60 bg-white px-4 py-3 text-sm">
             <span className="text-neutral-600">
               {items.length} produk di keranjang · {totalQty} barang
             </span>
@@ -234,17 +234,17 @@ export function CartClient() {
             </Link>
           </div>
 
-          {/* Footer bar checkout ala Shopee */}
-          <div className="sticky bottom-0 z-20 mt-3 flex flex-wrap items-center gap-3 rounded-sm border-t border-shopee/20 bg-white px-3 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] sm:px-4">
+          {/* Footer bar checkout */}
+          <div className="sticky bottom-0 z-20 mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white/95 px-3 py-3 shadow-[0_-6px_18px_rgba(0,0,0,0.06)] backdrop-blur sm:px-4">
             <div className="text-right">
               <p className="text-xs text-neutral-500">
                 Total ({totalQty} barang):{" "}
-                <span className="text-lg font-bold text-shopee">{formatIDR(subtotal)}</span>
+                <span className="text-lg font-bold text-ink">{formatIDR(subtotal)}</span>
               </p>
             </div>
             <Link
               href="/checkout"
-              className="ml-auto inline-flex h-10 items-center rounded-sm bg-shopee px-6 text-sm font-semibold text-white transition-colors hover:bg-shopee-dark"
+              className="ml-auto inline-flex h-10 items-center rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
             >
               Checkout ({totalQty})
             </Link>

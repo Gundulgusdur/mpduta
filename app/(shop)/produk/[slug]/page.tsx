@@ -114,8 +114,8 @@ export default async function ProdukPage({ params }: Props) {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {/* Galeri */}
-        <div className="mx-auto w-full max-w-[520px] self-start rounded-sm bg-white p-3 lg:mx-0 lg:max-w-none">
-          <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-neutral-50">
+        <div className="mx-auto w-full max-w-[520px] self-start rounded-xl border border-neutral-200/60 bg-white p-3 lg:mx-0 lg:max-w-none">
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-neutral-50">
             {galleryImages[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -129,7 +129,7 @@ export default async function ProdukPage({ params }: Props) {
               </div>
             )}
             {product.isPreOrder && product.leadTimeDays ? (
-              <span className="absolute left-0 top-0 rounded-br-sm bg-shopee px-2 py-1 text-xs font-semibold text-white">
+              <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold text-shopee shadow-sm backdrop-blur">
                 Pre-Order ±{product.leadTimeDays} hari
               </span>
             ) : null}
@@ -142,7 +142,7 @@ export default async function ProdukPage({ params }: Props) {
                   key={url}
                   src={url}
                   alt=""
-                  className="h-16 w-16 rounded-sm border border-neutral-200 object-cover hover:border-shopee"
+                  className="h-16 w-16 rounded-xl border border-neutral-200 object-cover hover:border-shopee"
                 />
               ))}
             </div>
@@ -150,13 +150,13 @@ export default async function ProdukPage({ params }: Props) {
         </div>
 
         {/* Info + BuyBox */}
-        <div className="rounded-sm bg-white p-4 sm:p-5">
+        <div className="rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
           <h1 className="text-lg font-medium leading-snug text-neutral-900 sm:text-xl">
             {product.name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
             {product.category ? (
-              <span className="rounded-sm bg-shopee-light px-2 py-0.5 font-medium text-shopee">
+              <span className="rounded-xl bg-shopee-light px-2 py-0.5 font-medium text-shopee">
                 {product.category.name}
               </span>
             ) : null}
@@ -178,7 +178,7 @@ export default async function ProdukPage({ params }: Props) {
 
       {/* Deskripsi & info produk */}
       <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <section className="rounded-sm bg-white p-4 sm:p-6">
+        <section className="rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900">Deskripsi Produk</h2>
           {product.description ? (
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-600">
@@ -194,7 +194,7 @@ export default async function ProdukPage({ params }: Props) {
           </ul>
         </section>
 
-        <section className="rounded-sm bg-white p-4 sm:p-5">
+        <section className="rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
           <h2 className="text-base font-semibold text-neutral-900">Informasi Produk</h2>
           <dl className="mt-3 divide-y divide-neutral-100 text-sm">
             <div className="flex gap-3 py-2">
