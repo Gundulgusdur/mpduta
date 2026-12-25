@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ORDER_STATUS_LABEL } from "@/lib/format";
+import { isAdmin } from "@/lib/admin/auth";
 
 function esc(value: unknown): string {
   const s = String(value ?? "");
@@ -9,8 +10,12 @@ function esc(value: unknown): string {
 /**
  * GET /api/export/orders — CSV pesanan untuk diproses ERP (PRD F-14/F-19).
  * Satu baris per item pesanan; SKU + tier menjadi join key dengan ERP.
+ * Wajib sesi admin (cookie login).
  */
 export async function GET() {
+  if (!(await isAdmin())) {
+    return new Response("Tidak diizinkan — login admin diperlukan", { status: 401 });
+  }
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },
     include: { items: true, customer: true },

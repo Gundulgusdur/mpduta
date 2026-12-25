@@ -3,7 +3,6 @@ import { CartBadge } from "@/components/cart/cart-badge";
 
 const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
-
 const NAV_LINKS = [
   { href: "/#kategori", label: "Kategori" },
   { href: "/#flash-sale", label: "Flash Sale" },
@@ -62,12 +61,6 @@ export function SiteHeader() {
               className="hidden h-10 items-center rounded-sm border border-white/60 px-3 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:inline-flex"
             >
               Hubungi Kami
-            </Link>
-            <Link
-              href="/admin"
-              className="hidden h-10 items-center rounded-sm border border-white/60 px-3 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:inline-flex"
-            >
-              Admin
             </Link>
           </div>
         </div>

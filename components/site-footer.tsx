@@ -50,11 +50,6 @@ export function SiteFooter() {
                 Katalog Produk
               </Link>
             </li>
-            <li>
-              <Link href="/admin" className="hover:text-shopee">
-                Panel Admin
-              </Link>
-            </li>
             <li>Pre-order &amp; lead time jelas di tiap produk</li>
           </ul>
         </div>

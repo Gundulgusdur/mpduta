@@ -373,6 +373,8 @@ model Voucher {
   usageLimit  Int?
   usedCount   Int         @default(0)
   isActive    Boolean     @default(true)
+  // Voucher personal pelanggan loyal (kosong = voucher umum). Terikat nomor WA.
+  boundPhone  String?
   orders      Order[]
   createdAt   DateTime    @default(now())
 }

@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -72,7 +72,11 @@ export default async function AdminPesananPage() {
               <TableBody>
                 {orders.map((o) => (
                   <TableRow key={o.id}>
-                    <TableCell className="font-medium text-neutral-900">{o.number}</TableCell>
+                    <TableCell className="font-medium text-neutral-900">
+                      <Link href={`/admin/pesanan/${o.id}`} className="hover:text-shopee">
+                        {o.number}
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-neutral-500">
                       {o.createdAt.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
                     </TableCell>
@@ -91,7 +95,9 @@ export default async function AdminPesananPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-semibold text-shopee">
-                      {formatIDR(String(o.grandTotal))}
+                      <Link href={`/admin/pesanan/${o.id}`} className="hover:underline">
+                        {formatIDR(String(o.grandTotal))}
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))}
