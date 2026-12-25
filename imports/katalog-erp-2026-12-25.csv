@@ -1,0 +1,84 @@
+sku,external_ref,name,category,description,base_price,unit_label,is_pre_order,lead_time_days,stock,variant_sku,variant_name,variant_stock,variant_price_override,tier_min_qty,tier_price_per_unit,image_url,is_active
+DS-0056,00ae4da8-ba94-419a-9091-f7e5b9b3d7be,LID CEMBUNG UNIVERSAL,LID CUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0019,00b05893-784d-4634-abd9-a0dd302fbb49,PET 14OZ OVAL,CUP PET,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-59375,022cf46d-9c10-43ab-bca0-83e9af461d12,LID PAPERCUP DW 8OZ HITAM,LID PAPERCUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-87565,0662f1b6-2acf-4f53-86e6-72346b407a18,LID SEALER COSTUM,LID CUP,Satuan besar: ROLL = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0017,079e3daa-bc50-4e03-9262-9d4f3a1c1304,PET 8OZ DATAR,CUP PET,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0052,0873fecc-6810-4e8d-87c7-a7140a349982,LID DATAR DB,LID CUP,Satuan besar: roll = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0050,090653ca-c816-4b53-884f-23a8c7587f6a,LID CEMBUNG DB,LID CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0012,0933c7bb-a966-4c36-8219-942d2dc6d019,"SJP 22OZ DATAR 9,5GR DB",STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-89356,0e76f92a-4e31-4462-9b68-0eeb60299959,GCC 12OZ DATAR CLEAR,GO CUP,Satuan besar: DUS = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0131,0f19eb05-1172-43a5-9844-86f6a32ad7ee,INJECT 12OZ OVAL FROSTED,CUP INJECT,Satuan besar: SLOVE = 25 pcs; DUS = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0100,1184939e-f340-4c55-ab0a-5c1fe2878315,INJECT 12OZ FLAT CLEAR,CUP INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0009,132f1844-d432-4d57-80ae-f667345f62c9,SJP PP 16OZ OVAL 8GR DB,STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0124,1888f572-f70a-40aa-8872-ef81f7899158,GOCUP PP 22OZ OVAL 9GR DB,GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0003,2d745701-e7f3-45c8-80e3-5f30f19b7e08,SJP 12OZ OVAL 7GR DB,STARINDO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0006,2f1b6cd9-2e93-40f4-bb3c-f5fabf5a9490,SJP PP 14OZ OVAL 8GR DB,STARINDO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0130,2f75bc72-c5ee-4a62-ab5a-09cc1459371c,INJECT 12OZ OVAL CLEAR,CUP INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-46301,2fe318fa-531e-4836-9b5d-ddee2492841f,LID STRAWLES DK,LID PET,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-63585,34811aaa-cc2d-41f1-b25e-e45a4d615938,"GOCUP PP 12OZ DATAR 5,2GR DK",GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 2000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0055,39704761-97a0-4e2a-91f2-8654e0193c71,LID STRAWLES DB,LID PET,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0018,3e6cb615-e343-4ee1-9f27-afda0afcb01e,PET 12/14OZ FLAT,CUP PET,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0098,40bbbf60-aaaf-4ea7-95b5-56cfdae4b0eb,INJECT 14OZ FLAT CLEAR,CUP INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0116,43e94024-4ed6-46ed-9623-0ed172d82eaf,GOCUP PP 16OZ T DATAR 7GR DB,GO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0140,4729ffa8-d75a-453e-a142-e9ed40e411b6,GOODCUP PP 22OZ OVAL 8GR DK,GO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0115,4bbe48e8-d5a7-4b27-8e20-86ff01a528df,GOCUP PP 12OZ T DATAR 7GR DB,GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-40132,4c10be83-d396-4c2a-a2ef-145c6a6efd0c,DSCUP 22OZ DATAR 7GR DK,CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0053,4ddf5371-9b42-43e6-8052-e67eec5460ed,LID STRAWLES PET,LID PET,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0127,5059ca6b-d87c-44d2-913b-8e4dd5e266ae,INJECT 14OZ FLAT FROSTED,CUP INJECT,Satuan besar: SLOVE = 25 pcs; dus = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0025,5164384f-e506-4a59-b093-3534f558535c,GOCUP PP 22OZ DATAR 9GR DB,GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0010,53620f42-fa9b-47c4-b704-1ef1f855c8d0,SJP PP 18OZ DATAR 8GR DB,STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0120,544c9546-acaf-4ed9-bd70-e0a44fe43c68,"GOCUP PP 22OZ DATAR 7,5GR DK",GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0008,58155f92-e8ee-4a61-aded-aa146190c0d3,SJP PP 16OZ DATAR 7GR DB,STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0112,5abf4fd5-97b7-4c56-ba8f-655a823a88c3,"GOCUP PP 18OZ SLIM 7,5GR DB",GO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0144,5bce4df5-9270-48fc-ae6e-5c7106bd164a,INJECT 16OZ FLAT FROSTED,CUP INJECT,Satuan besar: SLOVE = 25 pcs; dus = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0064,5ffb8516-81a1-4345-a556-2c71f7d83dd5,ZAKAT FITRAH BIRU 3KG,PLASTIK BERAS,,0,pcs,,,,,,,,,,,tidak
+DS-0005,624f4a4c-b143-461d-ad24-1939714f484d,SJP PP 14OZ DATAR 7GR DB,STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0014,62b566f7-d570-4d13-8fb6-a05bfc2e6973,PAPERCUP 8OZ/9OZ PUTIH,PAPERCUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-40532,6b763c7f-60b8-4e57-b8cd-a0c5458865c7,GCC 12OZ OVAL FROSTED,GO CUP,Satuan besar: DUS = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0021,6dbf2681-8662-48cf-b8e9-3802fa8c59f8,PET 12OZ OVAL,CUP PET,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0122,6f126c7b-1f8f-4589-bb3d-3ec43c1a8665,"GOCUP PP 16OZ DATAR 5,2GR DK",GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 2000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0119,733340cc-5cd5-447e-822e-055d194f4d22,GOCUP PP 14OZ OVAL 6GR DK,GO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0099,75682889-d5f5-43fb-a9e3-fde6a55ad72b,INJECT 16OZ FLAT CLEAR,CUP INJECT,Satuan besar: SLOVE = 25 pcs; dus = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0049,76af4fb5-a60f-420d-b266-6be605bc8b50,LID CEMBUNG DK,LID CUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0143,78320dcd-3bd7-49f6-89e8-b67103624ee0,INJECT 12OZ FLAT FROSTED,CUP INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0002,7c0317ee-206d-4bea-bc5c-8bf5eab00ac6,SJP 12OZ DATAR 7GR DB,STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0011,8845f3c4-54c8-45dd-86d6-39f6aecd7d57,SJP PP 18OZ OVAL 8GR DB,STARINDO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0096,8d794dad-9128-4aba-9a34-fe1c4d568d90,LID PAPERCUP 8/9OZ PUTIH,LID PAPERCUP,Satuan besar: roll = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-56544,8dca8462-4833-49df-b1e7-bd7658feb43f,NALA PUTIH 12OZ FLAT PET,CUP PET,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0063,8ff3a478-dac9-4852-ad5d-a916863d2350,ZAKAT FITRAH HIJAU 3KG,PLASTIK BERAS,,0,pcs,,,,,,,,,,,tidak
+DS-0113,91bdb315-9459-4af4-826d-5cb980f70a18,"GOCUP PP 22OZ SLIM 7,5GR DB",GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0020,944ec175-9a5b-427c-9e87-2c507892490c,PET 16OZ FLAT,CUP PET,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0121,96bfcbc2-e943-4eda-a988-8db92a10a223,"GOCUP PP 14OZ DATAR 5,2GR DK",GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 2000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0129,9b88b5e0-6cb8-4950-9891-f0c73686d78e,LID DATAR PET,LID PET,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-81270,a2c26618-ab43-436c-a011-808b5cef66bc,LID SEALER POLOS ISI  1200,LID CUP,Satuan besar: DUS = 14400 pcs; ROLL = 1200 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-41507,a6e1f5e0-9c7d-4f20-9aee-d7ee408769e3,GOODCUP PP 14OZ DATAR 7GR DK,GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-18129,ac70e844-af29-4f3a-8120-432bea1b4da6,GCC 14OZ DATAR CLEAR,GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-11685,ae44cb54-ba6b-4d35-8f02-bd4833741e16,GCC 16OZ DATAR CLEAR,GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0126,af9f969a-9182-4618-9ae0-ff64af1dcbd1,GOCUP PP 16OZ OVAL 7GR DK,GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0045,b02b38c8-7543-4327-95c7-21ca4573a510,SEDOTAN 6MM UNIVERSAL,SEDOTAN,Satuan besar: pack = 250 pcs; DUS = 10000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0125,b04dd943-0f89-4939-b6a2-48d7e93dfa39,"GOCUP PP 22OZ OVAL 7,5GR DB",GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0097,b6d93eb2-0d78-4f19-865b-eacf050b5b18,LID PAPERCUP 8/9OZ HITAM,LID PAPERCUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-18639,b940c9bb-a65e-4b97-8bff-73630f1992b3,NALA HIJAU 12OZ FLAT PET,CUP PET,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0013,b9cabbb6-7094-4502-ac4c-fcf0b3f56a3d,"SJP 22OZ OVAL 9,5GR DB",STARINDO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-33528,bd40e25d-de39-48b2-b493-418d8cc05612,GCC 14OZ DATAR FROSTED,GO CUP,Satuan besar: DUS = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0051,c025aecd-c44a-4d9b-950a-ba6cb917eead,LID DATAR DK,LID CUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0016,c10f230d-ad1e-466b-986e-7540133880d4,PAPERCUP 22OZ DATAR,PAPERCUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-20094,c1f3250e-60a6-4c21-8151-969a38ca81e2,GCC 12OZ DATAR FROSTED,GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-78003,c2c1dc84-3682-47a5-bc88-a56115312455,GCC 16OZ DATAR FROSTED,GO CUP,Satuan besar: DUS = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0054,c2c82748-0b0f-4191-81be-532002e2235e,LID CEMBUNG PET 8OZ,LID PET,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0108,ca6735c5-a394-4a6c-b523-493ffb6a1fc5,GOCUP PP 18OZ DATAR 7GR DK,GO CUP,Satuan besar: dus = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0117,d5a1a05e-71c4-49f4-8d7e-298ef1464202,PAPERCUP DW 8OZ PUTIH,PAPERCUP,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-29714,d5d997b0-87d7-40df-a910-3abd34220259,ICED COFFEE  PRINTING 12OZ FLAT  PET,CUP PET,Satuan besar: DUS = 1000 pcs; SLOVE = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0106,d5f4acec-b89d-4fea-a70f-c41945ac47a6,LID INJECT SAMBUNG CLEAR,LID INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0128,d69590e0-ac41-4afb-997d-d29a24e06d7e,LID INJECT SAMBUNG FROSTED,LID INJECT,Satuan besar: dus = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0132,d696fa8f-aea9-43d4-b6e4-b70fe67027e0,LID INJECT SAMBUNG HITAM,LID INJECT,Satuan besar: SLOVE = 25 pcs; DUS = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0107,e0395ca2-86aa-4fd8-9562-9bac74ab8e62,GOCUP PP 20OZ DATAR 7GR DK,GO CUP,Satuan besar: SLOVE = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0141,e077d844-2075-4382-9604-4875276177ca,LID INJECT SAMBUNG OREN,LID INJECT,Satuan besar: SLOVE = 25 pcs; dus = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0095,e168ac7d-236d-44c5-844e-a9df74ca8876,PAPERCUP 8OZ/9OZ HITAM,PAPERCUP,Satuan besar: dus = 1000 pcs; roll = 50 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0142,e26d2702-3c30-41f8-b92f-e81635aaf7bd,LID INJECT FLIP CLEAR,LID INJECT,Satuan besar: SLOVE = 25 pcs; dus = 500 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0065,e2ffb16d-0ddb-4e1a-b5ad-3664811f384b,ZAKAT FITRAH MERAH 3KG,PLASTIK BERAS,,0,pcs,,,,,,,,,,,tidak
+DS-0015,eb43ecbc-bb45-4314-b9ff-d6c083174eaa,PAPERCUP 16OZ DATAR,PAPERCUP,Satuan besar: roll = 50 pcs; dus = 1000 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-46499,effa35c3-bdf7-4801-b86e-aebbaaec7814,LID INJECT SAMBUNG MERAH,LID INJECT,Satuan besar: DUS = 500 pcs; SLOVE = 25 pcs.,0,pcs,,,,,,,,,,,tidak
+DS-0047,f7f4c7ad-2fd4-41d7-9641-9592115af74c,SEDOTAN 12MM UNIVERSAL,SEDOTAN,Satuan besar: pack = 100 pcs; DUS = 2500 pcs.,0,pcs,,,,,,,,,,,tidak
+PRD-93010,fb62f456-ca12-48cc-8d1b-5522ced298df,GCC 12OZ OVAL CLEAR,GO CUP,Satuan besar: SLOVE = 50 pcs; DUS = 1000 pcs.,0,pcs,,,,,,,,,,,tidak

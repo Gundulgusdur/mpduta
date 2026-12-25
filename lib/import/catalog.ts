@@ -76,10 +76,13 @@ async function uniqueSlug(base: string): Promise<string> {
  * Format CSV katalog (satu baris = satu varian ATAU produk tanpa varian):
  * sku, external_ref, name, category, description, base_price, unit_label,
  * is_pre_order, lead_time_days, stock, variant_sku, variant_name,
- * variant_stock, tier_min_qty, tier_price_per_unit, image_url
+ * variant_stock, tier_price_override, tier_min_qty, tier_price_per_unit,
+ * image_url, is_active
  *
  * Produk dikelompokkan berdasarkan kolom `sku`; baris dengan `variant_sku`
  * mengisi varian + tier harga. Stok produk = jumlah stok varian (rollup).
+ * Kolom `is_active` opsional (`ya`/`tidak`): kosong = tidak mengubah status
+ * (produk baru default aktif); `tidak` menyembunyikan produk dari storefront.
  */
 export async function importCatalog(
   csv: string,
@@ -122,6 +125,9 @@ export async function importCatalog(
       }
 
       const existing = await prisma.product.findUnique({ where: { sku } });
+      // Kolom `is_active` opsional — kosong berarti tidak mengubah status produk.
+      const isActiveFromCsv =
+        first.is_active !== undefined && first.is_active !== "" ? truthy(first.is_active) : undefined;
       const product = existing
         ? await prisma.product.update({
             where: { id: existing.id },
@@ -134,6 +140,7 @@ export async function importCatalog(
               unitLabel: first.unit_label || "pcs",
               isPreOrder: truthy(first.is_pre_order),
               leadTimeDays: num(first.lead_time_days) ?? null,
+              ...(isActiveFromCsv !== undefined ? { isActive: isActiveFromCsv } : {}),
             },
           })
         : await prisma.product.create({
@@ -148,6 +155,7 @@ export async function importCatalog(
               unitLabel: first.unit_label || "pcs",
               isPreOrder: truthy(first.is_pre_order),
               leadTimeDays: num(first.lead_time_days) ?? null,
+              isActive: isActiveFromCsv ?? true,
             },
           });
 
