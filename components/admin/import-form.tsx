@@ -53,7 +53,7 @@ export function ImportForm() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
+      <form onSubmit={onSubmit} className="space-y-4 rounded-sm border border-neutral-200 bg-white p-4">
         <div className="space-y-1">
           <Label htmlFor="catalog">File Katalog CSV (dari ERP)</Label>
           <Input
@@ -61,7 +61,7 @@ export function ImportForm() {
             type="file"
             accept=".csv,text/csv"
             onChange={(e) => setCatalogFile(e.target.files?.[0] ?? null)}
-            className="file:mr-3 file:rounded file:border-0 file:bg-teal-50 file:px-2 file:py-1"
+            className="file:mr-3 file:rounded-sm file:border-0 file:bg-shopee-light file:px-2 file:py-1 file:text-shopee"
           />
         </div>
         <div className="space-y-1">
@@ -71,7 +71,7 @@ export function ImportForm() {
             type="file"
             accept=".csv,text/csv"
             onChange={(e) => setBundleFile(e.target.files?.[0] ?? null)}
-            className="file:mr-3 file:rounded file:border-0 file:bg-teal-50 file:px-2 file:py-1"
+            className="file:mr-3 file:rounded-sm file:border-0 file:bg-shopee-light file:px-2 file:py-1 file:text-shopee"
           />
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -81,7 +81,7 @@ export function ImportForm() {
       </form>
 
       {result && (
-        <div className="rounded-xl border border-neutral-200 bg-white p-4 text-sm">
+        <div className="rounded-sm border border-neutral-200 bg-white p-4 text-sm">
           {result.catalog && (
             <div className="space-y-1">
               <p className="font-medium text-neutral-900">

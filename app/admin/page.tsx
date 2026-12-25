@@ -59,7 +59,7 @@ export default async function AdminDashboard() {
                 <CardTitle className="text-sm font-medium text-neutral-500">{c.label}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold text-neutral-900">{dbError ? "—" : c.value}</p>
+                <p className="text-3xl font-bold text-shopee">{dbError ? "—" : c.value}</p>
               </CardContent>
             </Card>
           </Link>
@@ -91,7 +91,7 @@ export default async function AdminDashboard() {
           ) : (
             <p>
               Belum ada impor. Mulai dari{" "}
-              <Link href="/admin/impor" className="font-medium text-teal-700 hover:underline">
+              <Link href="/admin/impor" className="font-medium text-shopee hover:underline">
                 Impor Katalog
               </Link>{" "}
               (format contoh: <code className="rounded bg-neutral-100 px-1">imports/katalog.example.csv</code>).

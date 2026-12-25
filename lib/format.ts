@@ -1,11 +1,10 @@
-/** Format angka ke Rupiah (mis. 25000 -> "Rp25.000"). */
+/** Format angka ke Rupiah gaya Shopee tanpa spasi (mis. 25000 -> "Rp25.000"). */
 export function formatIDR(value: number | string): string {
   const n = typeof value === "number" ? value : Number(value);
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(Number.isFinite(n) ? n : 0);
+  const formatted = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(
+    Number.isFinite(n) ? n : 0,
+  );
+  return `Rp${formatted}`;
 }
 
 /** Slug URL dari teks (Bahasa Indonesia friendly). */

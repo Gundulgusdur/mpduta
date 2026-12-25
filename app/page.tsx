@@ -1,11 +1,27 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatIDR } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { formatIDR, waLink } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { ProductCard, type ProductCardData } from "@/components/product/product-card";
+import { FlashSaleCountdown } from "@/components/product/flash-sale-countdown";
 
 // Route membaca DB saat render (katalog) — blocking render, bukan instant/PPR.
 export const instant = false;
+
+const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
+
+interface HomeVariant {
+  id: string;
+  name: string;
+  stock: number;
+  priceOverride: unknown;
+}
+
+interface HomeTier {
+  minQty: number;
+  pricePerUnit: unknown;
+  variantId: string | null;
+}
 
 interface HomeProduct {
   id: string;
@@ -16,131 +32,413 @@ interface HomeProduct {
   leadTimeDays: number | null;
   stock: number;
   basePrice: unknown;
-  category: { name: string } | null;
-  priceTiers: { minQty: number; pricePerUnit: unknown }[];
+  variants: HomeVariant[];
+  priceTiers: HomeTier[];
   images: { url: string }[];
 }
 
-function minPrice(p: HomeProduct): number {
-  const tierPrices = p.priceTiers.map((t) => Number(t.pricePerUnit));
-  return Math.min(Number(p.basePrice), ...(tierPrices.length ? tierPrices : [Number(p.basePrice)]));
+interface HomeVoucher {
+  id: string;
+  code: string;
+  type: string;
+  value: unknown;
+  minPurchase: unknown;
+  maxDiscount: unknown;
 }
 
-export default async function HomePage() {
-  let categories: { id: string; name: string; _count: { products: number } }[] = [];
+interface HomeBundle {
+  id: string;
+  name: string;
+  slug: string;
+  price: unknown;
+  items: { qty: number; product: { name: string } }[];
+}
+
+interface HomeProps {
+  searchParams: Promise<{ q?: string; kategori?: string }>;
+}
+
+const CATEGORY_EMOJI: { match: RegExp; emoji: string }[] = [
+  { match: /cup|gelas|mug/i, emoji: "🥤" },
+  { match: /pack|box|kotak|kemas/i, emoji: "📦" },
+  { match: /tas|bag|goodie/i, emoji: "🛍️" },
+  { match: /label|stiker|sticker/i, emoji: "🏷️" },
+  { match: /banner|cetak|print/i, emoji: "🖨️" },
+];
+
+function categoryEmoji(name: string): string {
+  return CATEGORY_EMOJI.find((c) => c.match.test(name))?.emoji ?? "🛒";
+}
+
+/** Ubah produk DB menjadi data kartu + item keranjang untuk varian default. */
+function buildCard(p: HomeProduct): ProductCardData {
+  const basePrice = Number(p.basePrice);
+  const minPrice = Math.min(basePrice, ...p.priceTiers.map((t) => Number(t.pricePerUnit)));
+  const discountPct =
+    basePrice > 0 && minPrice < basePrice
+      ? Math.round((1 - minPrice / basePrice) * 100)
+      : 0;
+
+  // Varian default untuk tombol keranjang: varian pertama yang stoknya > 0.
+  const chosen = p.variants.find((v) => v.stock > 0) ?? p.variants[0] ?? null;
+  const variantTiers = chosen
+    ? p.priceTiers
+        .filter((t) => t.variantId === chosen.id)
+        .map((t) => ({ minQty: t.minQty, pricePerUnit: Number(t.pricePerUnit) }))
+    : [];
+  const tiers =
+    variantTiers.length > 0
+      ? variantTiers
+      : p.priceTiers
+          .filter((t) => !t.variantId)
+          .map((t) => ({ minQty: t.minQty, pricePerUnit: Number(t.pricePerUnit) }));
+  const unitPrice =
+    chosen && chosen.priceOverride !== null && chosen.priceOverride !== undefined
+      ? Number(chosen.priceOverride)
+      : basePrice;
+
+  return {
+    slug: p.slug,
+    name: p.name,
+    imageUrl: p.images[0]?.url ?? null,
+    unitLabel: p.unitLabel ?? "pcs",
+    isPreOrder: p.isPreOrder,
+    leadTimeDays: p.leadTimeDays,
+    stock: p.stock,
+    basePrice,
+    minPrice,
+    discountPct,
+    cartItem: {
+      slug: p.slug,
+      name: p.name,
+      image: p.images[0]?.url ?? null,
+      variantId: chosen?.id ?? null,
+      variantName: chosen?.name ?? null,
+      unitLabel: p.unitLabel ?? "pcs",
+      unitPrice,
+      tiers,
+    },
+  };
+}
+
+function voucherLabel(v: HomeVoucher): string {
+  const value = Number(v.value);
+  const base = v.type === "PERCENT" ? `Diskon ${value}%` : `Potongan ${formatIDR(value)}`;
+  const hasMax = v.maxDiscount !== null && v.maxDiscount !== undefined;
+  return hasMax ? `${base} s.d. ${formatIDR(Number(v.maxDiscount))}` : base;
+}
+
+export default async function HomePage({ searchParams }: HomeProps) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const kategori = (sp.kategori ?? "").trim();
+  const isFiltered = Boolean(q || kategori);
+
+  let categories: { id: string; name: string; slug: string; _count: { products: number } }[] = [];
   let products: HomeProduct[] = [];
+  let vouchers: HomeVoucher[] = [];
+  let bundles: HomeBundle[] = [];
   let dbError = false;
 
   try {
-    const [cats, prods] = await Promise.all([
+    const [cats, prods, voucherRows, bundleRows] = await Promise.all([
       prisma.category.findMany({
         include: { _count: { select: { products: true } } },
         orderBy: { name: "asc" },
       }),
       prisma.product.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          ...(kategori ? { category: { slug: kategori } } : {}),
+          ...(q
+            ? {
+                OR: [
+                  { name: { contains: q, mode: "insensitive" as const } },
+                  { category: { name: { contains: q, mode: "insensitive" as const } } },
+                ],
+              }
+            : {}),
+        },
         include: {
-          category: { select: { name: true } },
-          priceTiers: { select: { minQty: true, pricePerUnit: true } },
+          variants: {
+            select: { id: true, name: true, stock: true, priceOverride: true },
+            orderBy: { name: "asc" },
+          },
+          priceTiers: { select: { minQty: true, pricePerUnit: true, variantId: true } },
           images: { take: 1, orderBy: { position: "asc" }, select: { url: true } },
         },
         orderBy: { createdAt: "desc" },
         take: 24,
       }),
+      prisma.voucher.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: "asc" },
+        take: 2,
+      }),
+      prisma.bundle.findMany({
+        where: { isActive: true },
+        include: { items: { include: { product: { select: { name: true } } } } },
+        take: 1,
+      }),
     ]);
     categories = cats;
-    products = prods as HomeProduct[];
+    products = prods as unknown as HomeProduct[];
+    vouchers = voucherRows as unknown as HomeVoucher[];
+    bundles = bundleRows as unknown as HomeBundle[];
   } catch {
     dbError = true;
   }
 
+  const cards = products.map((p) => ({ id: p.id, card: buildCard(p) }));
+  const flashCards = cards.filter((c) => c.card.discountPct > 0).slice(0, 8);
+  const activeCategory = categories.find((c) => c.slug === kategori);
+  const waDigits = WHATSAPP.replace(/\D/g, "");
+  const bundle = bundles[0];
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
-      {/* Hero */}
-      <section className="rounded-2xl bg-teal-700 p-8 text-white">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Sablon Cup Plastik &amp; Packaging Custom
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-teal-50">
-          Tier harga grosir transparan · desain disepakati via WhatsApp · garansi retur jelas
-          untuk pesanan rusak/kurang/salah kirim.
-        </p>
+    <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
+      {/* Banner + promo */}
+      <section className="grid gap-3 lg:grid-cols-3">
+        <div className="relative overflow-hidden rounded-sm bg-gradient-to-r from-shopee via-[#f25c35] to-[#ff8a4c] p-6 text-white sm:p-8 lg:col-span-2">
+          <span className="pointer-events-none absolute -right-10 -top-14 h-52 w-52 rounded-full bg-white/10" />
+          <span className="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full bg-white/10" />
+          <span className="pointer-events-none absolute bottom-6 right-10 hidden text-7xl opacity-20 sm:block">
+            🥤
+          </span>
+
+          <p className="relative inline-flex rounded-sm bg-white/20 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider">
+            Toko Resmi · Produksi Sendiri
+          </p>
+          <h1 className="relative mt-3 max-w-md text-2xl font-extrabold leading-tight sm:text-3xl">
+            Sablon Cup Plastik &amp; Packaging Custom
+          </h1>
+          <p className="relative mt-2 max-w-md text-sm leading-relaxed text-white/90">
+            Harga grosir makin murah sesuai jumlah. Desain/logo disepakati via WhatsApp
+            setelah pesanan masuk.
+          </p>
+          <div className="relative mt-5 flex flex-wrap gap-2">
+            <a
+              href="#produk"
+              className="rounded-sm bg-white px-4 py-2 text-sm font-semibold text-shopee shadow-sm transition-colors hover:bg-shopee-light"
+            >
+              Belanja Sekarang
+            </a>
+            <a
+              href="#flash-sale"
+              className="rounded-sm border border-white/70 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              Lihat Flash Sale
+            </a>
+          </div>
+          <ul className="relative mt-5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/90">
+            <li>✓ Garansi retur 3×24 jam</li>
+            <li>✓ Tier harga transparan</li>
+            <li>✓ Pre-order dengan lead time jelas</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {vouchers.map((v) => (
+            <div
+              key={v.id}
+              className="flex flex-1 items-center gap-3 rounded-sm border border-dashed border-shopee bg-white p-3.5"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shopee-light text-xl">
+                🎟️
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-neutral-900">
+                  Voucher <span className="text-shopee">{v.code}</span>
+                </p>
+                <p className="text-xs text-neutral-500">{voucherLabel(v)}</p>
+                {v.minPurchase !== null && v.minPurchase !== undefined ? (
+                  <p className="text-[11px] text-neutral-400">
+                    Min. belanja {formatIDR(Number(v.minPurchase))}
+                  </p>
+                ) : null}
+              </div>
+              <span className="ml-auto hidden shrink-0 rounded-sm bg-shopee-light px-2 py-1 text-[10px] font-semibold text-shopee sm:inline">
+                Tersedia
+              </span>
+            </div>
+          ))}
+
+          {bundle ? (
+            <div className="flex flex-1 flex-col justify-between rounded-sm border border-neutral-200 bg-white p-3.5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-shopee">
+                  Paket Hemat
+                </p>
+                <p className="mt-1 text-sm font-semibold leading-snug text-neutral-900">
+                  {bundle.name}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                  {bundle.items.map((it) => `${it.qty}× ${it.product.name}`).join(" + ")}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="text-lg font-bold text-shopee">
+                  {formatIDR(Number(bundle.price))}
+                </span>
+                {waDigits ? (
+                  <a
+                    href={waLink(
+                      waDigits,
+                      `Halo, saya mau pesan paket *${bundle.name}* (${formatIDR(Number(bundle.price))}). Apakah stok tersedia?`,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-sm bg-shopee px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-shopee-dark"
+                  >
+                    Pesan via WA
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {vouchers.length === 0 && !bundle && !dbError ? (
+            <div className="flex flex-1 flex-col justify-center rounded-sm border border-dashed border-shopee/40 bg-white p-4 text-xs text-neutral-500">
+              <p className="text-sm font-semibold text-neutral-800">Belanja grosir makin hemat</p>
+              <ul className="mt-1.5 space-y-1">
+                <li>✓ Tier harga otomatis per jumlah</li>
+                <li>✓ Pre-order dengan lead time jelas</li>
+                <li>✓ Garansi retur 3×24 jam</li>
+              </ul>
+            </div>
+          ) : null}
+        </div>
       </section>
 
-      {/* Kategori */}
-      {categories.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-base font-semibold text-neutral-900">Kategori</h2>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {categories
-              .filter((c) => c._count.products > 0)
-              .map((c) => (
-                <span
-                  key={c.id}
-                  className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800"
-                >
-                  {c.name} ({c._count.products})
-                </span>
-              ))}
+      {/* Flash Sale */}
+      {!isFiltered && !dbError && flashCards.length > 0 ? (
+        <section id="flash-sale" className="mt-3 scroll-mt-28 rounded-sm bg-white p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-lg font-extrabold italic tracking-tight text-shopee">
+                ⚡ FLASH SALE
+              </span>
+              <span className="hidden text-xs font-medium text-shopee sm:inline">
+                Berakhir dalam
+              </span>
+              <FlashSaleCountdown />
+            </div>
+            <Link href="#produk" className="text-xs font-medium text-shopee hover:underline">
+              Lihat Semua ›
+            </Link>
+          </div>
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1 sm:gap-3">
+            {flashCards.map(({ id, card }) => (
+              <ProductCard key={id} product={card} className="w-36 shrink-0 sm:w-44" />
+            ))}
           </div>
         </section>
-      )}
+      ) : null}
+
+      {/* Kategori */}
+      {categories.length > 0 ? (
+        <section id="kategori" className="mt-3 scroll-mt-28 rounded-sm bg-white p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-neutral-800">Kategori Pilihan</h2>
+            {isFiltered ? (
+              <Link href="/" className="text-xs font-medium text-shopee hover:underline">
+                Reset filter
+              </Link>
+            ) : null}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-4">
+            {categories.map((c) => {
+              const active = c.slug === kategori;
+              return (
+                <Link
+                  key={c.id}
+                  href={active ? "/" : `/?kategori=${c.slug}#produk`}
+                  className="group flex w-20 flex-col items-center gap-1.5 text-center"
+                >
+                  <span
+                    className={cn(
+                      "flex h-14 w-14 items-center justify-center rounded-full border text-2xl transition-colors",
+                      active
+                        ? "border-shopee bg-shopee-light"
+                        : "border-neutral-200 bg-neutral-50 group-hover:border-shopee group-hover:bg-shopee-soft",
+                    )}
+                  >
+                    {categoryEmoji(c.name)}
+                  </span>
+                  <span
+                    className={cn(
+                      "line-clamp-2 text-[11px] leading-tight",
+                      active
+                        ? "font-semibold text-shopee"
+                        : "text-neutral-600 group-hover:text-shopee",
+                    )}
+                  >
+                    {c.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* Produk */}
-      <section className="mt-8">
-        <h2 className="text-base font-semibold text-neutral-900">Produk</h2>
+      <section id="produk" className="mt-3 scroll-mt-28">
+        <div className="rounded-sm bg-white px-4 py-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-800">
+            {q
+              ? `Hasil pencarian "${q}"`
+              : kategori
+                ? `Kategori: ${activeCategory?.name ?? kategori}`
+                : "Rekomendasi Untuk Anda"}
+          </h2>
+          <p className="mt-0.5 text-[11px] text-neutral-400">
+            {products.length} produk · harga grosir otomatis per jumlah
+          </p>
+        </div>
 
         {dbError ? (
-          <div className="mt-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-sm text-neutral-600">
-            Database belum terhubung. Jalankan <code className="rounded bg-neutral-200 px-1">npm run db:push</code>{" "}
-            lalu <code className="rounded bg-neutral-200 px-1">npm run db:seed</code> (atau impor katalog
-            via <code className="rounded bg-neutral-200 px-1">/admin/impor</code>).
+          <div className="mt-3 rounded-sm border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+            <p className="font-medium text-neutral-800">Database belum terhubung</p>
+            <p className="mt-1">
+              Jalankan <code className="rounded bg-neutral-100 px-1">npm run db:push</code> lalu{" "}
+              <code className="rounded bg-neutral-100 px-1">npm run db:seed</code> (atau impor
+              katalog via <code className="rounded bg-neutral-100 px-1">/admin/impor</code>).
+            </p>
           </div>
         ) : products.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-sm text-neutral-600">
-            Katalog masih kosong. Impor file CSV dari ERP di{" "}
-            <Link href="/admin/impor" className="font-medium text-teal-700 hover:underline">
-              /admin/impor
-            </Link>{" "}
-            atau jalankan seed demo.
+          <div className="mt-3 rounded-sm bg-white px-6 py-10 text-center text-sm text-neutral-500">
+            <p className="text-4xl">🔍</p>
+            <p className="mt-3 font-medium text-neutral-800">
+              {isFiltered ? "Produk tidak ditemukan" : "Katalog masih kosong"}
+            </p>
+            <p className="mt-1 text-xs text-neutral-400">
+              {isFiltered
+                ? "Coba kata kunci lain atau reset filter."
+                : "Impor file CSV dari ERP di /admin/impor atau jalankan seed demo."}
+            </p>
+            <div className="mt-4 flex justify-center gap-2">
+              {isFiltered ? (
+                <Link
+                  href="/"
+                  className="rounded-sm bg-shopee px-4 py-2 text-xs font-semibold text-white hover:bg-shopee-dark"
+                >
+                  Lihat Semua Produk
+                </Link>
+              ) : (
+                <Link
+                  href="/admin/impor"
+                  className="rounded-sm bg-shopee px-4 py-2 text-xs font-semibold text-white hover:bg-shopee-dark"
+                >
+                  Impor Katalog
+                </Link>
+              )}
+            </div>
           </div>
         ) : (
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((p) => (
-              <Link key={p.id} href={`/produk/${p.slug}`} className="group">
-                <Card className="overflow-hidden transition-shadow group-hover:shadow-md">
-                  <div className="flex aspect-square items-center justify-center bg-neutral-100">
-                    {p.images[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.images[0].url}
-                        alt={p.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs text-neutral-400">Foto produk</span>
-                    )}
-                  </div>
-                  <CardContent className="space-y-1 p-3">
-                    {p.category && (
-                      <p className="text-[11px] text-neutral-400">{p.category.name}</p>
-                    )}
-                    <p className="line-clamp-2 text-sm font-medium text-neutral-900">{p.name}</p>
-                    <div className="flex flex-wrap gap-1">
-                      {p.isPreOrder && p.leadTimeDays ? (
-                        <Badge variant="warning">PO ±{p.leadTimeDays} hari</Badge>
-                      ) : null}
-                      {p.stock <= 0 ? <Badge variant="muted">Stok habis</Badge> : null}
-                    </div>
-                    <p className="text-sm font-bold text-teal-800">
-                      mulai {formatIDR(minPrice(p))}
-                      <span className="text-[11px] font-normal text-neutral-400">
-                        /{p.unitLabel ?? "pcs"}
-                      </span>
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+            {cards.map(({ id, card }) => (
+              <ProductCard key={id} product={card} />
             ))}
           </div>
         )}

@@ -90,7 +90,7 @@ export default async function AdminPesananPage() {
                         {ORDER_STATUS_LABEL[o.status] ?? o.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium text-neutral-900">
+                    <TableCell className="text-right font-semibold text-shopee">
                       {formatIDR(String(o.grandTotal))}
                     </TableCell>
                   </TableRow>

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { BuyBox, type BuyBoxData } from "@/components/product/buy-box";
-import { Badge } from "@/components/ui/badge";
 import { formatIDR } from "@/lib/format";
 
 interface Props {
@@ -72,12 +71,13 @@ export default async function ProdukPage({ params }: Props) {
   ];
   const minPrice = Math.min(...allPrices);
   const galleryImages = product.images.map((i) => i.url);
+  const unitLabel = product.unitLabel ?? "pcs";
 
   const buyBoxData: BuyBoxData = {
     slug: product.slug,
     name: product.name,
     basePrice: Number(product.basePrice),
-    unitLabel: product.unitLabel ?? "pcs",
+    unitLabel,
     isPreOrder: product.isPreOrder,
     leadTimeDays: product.leadTimeDays,
     variants: product.variants.map((v) => ({
@@ -90,66 +90,147 @@ export default async function ProdukPage({ params }: Props) {
     tiers: productTiers,
     variantTiers,
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
+    imageUrl: galleryImages[0] ?? null,
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
-      <nav className="text-xs text-neutral-400">
-        <Link href="/" className="hover:text-teal-700">
+    <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
+      {/* Breadcrumb */}
+      <nav className="flex flex-wrap items-center gap-1 text-xs text-neutral-500">
+        <Link href="/" className="hover:text-shopee">
           Katalog
         </Link>
-        {product.category && <> / {product.category.name}</>}
+        {product.category ? (
+          <>
+            <span className="text-neutral-300">/</span>
+            <Link href={`/?kategori=${product.category.slug}`} className="hover:text-shopee">
+              {product.category.name}
+            </Link>
+          </>
+        ) : null}
+        <span className="text-neutral-300">/</span>
+        <span className="line-clamp-1 text-neutral-800">{product.name}</span>
       </nav>
 
-      <div className="mt-3 grid gap-8 lg:grid-cols-2">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {/* Galeri */}
-        <div>
-          <div className="aspect-square w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100">
+        <div className="mx-auto w-full max-w-[520px] self-start rounded-sm bg-white p-3 lg:mx-0 lg:max-w-none">
+          <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-neutral-50">
             {galleryImages[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={galleryImages[0]} alt={product.name} className="h-full w-full object-cover" />
+              <img
+                src={galleryImages[0]}
+                alt={product.name}
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-neutral-400">
                 Foto produk belum tersedia
               </div>
             )}
+            {product.isPreOrder && product.leadTimeDays ? (
+              <span className="absolute left-0 top-0 rounded-br-sm bg-shopee px-2 py-1 text-xs font-semibold text-white">
+                Pre-Order ±{product.leadTimeDays} hari
+              </span>
+            ) : null}
           </div>
-          {galleryImages.length > 1 && (
+          {galleryImages.length > 1 ? (
             <div className="mt-2 flex gap-2">
               {galleryImages.slice(1, 5).map((url) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={url} src={url} alt="" className="h-16 w-16 rounded-md border border-neutral-200 object-cover" />
+                <img
+                  key={url}
+                  src={url}
+                  alt=""
+                  className="h-16 w-16 rounded-sm border border-neutral-200 object-cover hover:border-shopee"
+                />
               ))}
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Info + BuyBox */}
-        <div className="space-y-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{product.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <p className="text-lg font-semibold text-teal-800">
-                mulai {formatIDR(minPrice)}/{product.unitLabel ?? "pcs"}
-              </p>
-              {product.isPreOrder && product.leadTimeDays && (
-                <Badge variant="warning">
-                  Pre-Order · ±{product.leadTimeDays} hari
-                </Badge>
-              )}
-              {product.stock > 0 && product.stock < 100 && <Badge variant="coral">Stok terbatas</Badge>}
-              {product.stock <= 0 && <Badge variant="muted">Stok habis — konfirmasi via WA</Badge>}
-            </div>
+        <div className="rounded-sm bg-white p-4 sm:p-5">
+          <h1 className="text-lg font-medium leading-snug text-neutral-900 sm:text-xl">
+            {product.name}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
+            {product.category ? (
+              <span className="rounded-sm bg-shopee-light px-2 py-0.5 font-medium text-shopee">
+                {product.category.name}
+              </span>
+            ) : null}
+            <span>
+              Stok:{" "}
+              <span className={product.stock > 0 ? "font-medium text-neutral-700" : "font-medium text-red-500"}>
+                {product.stock > 0 ? product.stock : "habis"}
+              </span>
+            </span>
+            <span>SKU: {product.sku}</span>
+            <span>Harga mulai {formatIDR(minPrice)}/{unitLabel}</span>
           </div>
 
-          {product.description && (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-600">
+          <div className="mt-4 border-t border-neutral-100 pt-4">
+            <BuyBox {...buyBoxData} />
+          </div>
+        </div>
+      </div>
+
+      {/* Deskripsi & info produk */}
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <section className="rounded-sm bg-white p-4 sm:p-6">
+          <h2 className="text-base font-semibold text-neutral-900">Deskripsi Produk</h2>
+          {product.description ? (
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-600">
               {product.description}
             </p>
+          ) : (
+            <p className="mt-3 text-sm text-neutral-400">Belum ada deskripsi untuk produk ini.</p>
           )}
+          <ul className="mt-4 space-y-1.5 text-sm text-neutral-600">
+            <li>✓ Desain/logo final disepakati via WhatsApp setelah pesanan masuk.</li>
+            <li>✓ Garansi retur bila barang rusak, kurang, atau salah kirim (klaim maks. 3×24 jam setelah tiba).</li>
+            <li>✓ Harga grosir otomatis mengikuti jumlah yang dipilih.</li>
+          </ul>
+        </section>
 
-          <BuyBox {...buyBoxData} />
-        </div>
+        <section className="rounded-sm bg-white p-4 sm:p-5">
+          <h2 className="text-base font-semibold text-neutral-900">Informasi Produk</h2>
+          <dl className="mt-3 divide-y divide-neutral-100 text-sm">
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">Kategori</dt>
+              <dd className="text-neutral-700">{product.category?.name ?? "—"}</dd>
+            </div>
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">Satuan</dt>
+              <dd className="text-neutral-700">{unitLabel}</dd>
+            </div>
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">Ketersediaan</dt>
+              <dd className="text-neutral-700">
+                {product.isPreOrder && product.leadTimeDays
+                  ? `Pre-Order ±${product.leadTimeDays} hari setelah desain disepakati`
+                  : "Siap kirim"}
+              </dd>
+            </div>
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">Stok</dt>
+              <dd className="text-neutral-700">{product.stock} {unitLabel}</dd>
+            </div>
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">Varian</dt>
+              <dd className="text-neutral-700">
+                {product.variants.length > 0
+                  ? product.variants.map((v) => v.name).join(", ")
+                  : "—"}
+              </dd>
+            </div>
+            <div className="flex gap-3 py-2">
+              <dt className="w-28 shrink-0 text-neutral-400">SKU</dt>
+              <dd className="text-neutral-700">{product.sku}</dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </main>
   );

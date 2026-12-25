@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatIDR, waLink } from "@/lib/format";
+import { addToCart, type CartTier } from "@/lib/cart";
 
 export interface BuyBoxVariant {
   id: string;
@@ -31,17 +31,27 @@ export interface BuyBoxData {
   tiers: BuyBoxTier[]; // tier level produk
   variantTiers: Record<string, BuyBoxTier[]>; // tier per varian
   whatsapp: string;
+  imageUrl: string | null;
 }
 
 export function BuyBox(data: BuyBoxData) {
   const firstInStock = data.variants.find((v) => v.stock > 0) ?? data.variants[0];
   const [variantId, setVariantId] = useState<string | null>(firstInStock?.id ?? null);
   const [qty, setQty] = useState(12);
+  const [added, setAdded] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
 
   const variant = data.variants.find((v) => v.id === variantId) ?? null;
 
   const sortedTiers = useMemo(() => {
-    const source = variantId ? (data.variantTiers[variantId] ?? data.tiers) : data.tiers;
+    const own = variantId ? data.variantTiers[variantId] : undefined;
+    const source = own && own.length > 0 ? own : data.tiers;
     return [...source].sort((a, b) => a.minQty - b.minQty);
   }, [data.tiers, data.variantTiers, variantId]);
 
@@ -54,6 +64,10 @@ export function BuyBox(data: BuyBoxData) {
     ? activeTier.pricePerUnit
     : (variant?.priceOverride ?? data.basePrice);
   const total = unitPrice * qty;
+  const discountPct =
+    unitPrice < data.basePrice
+      ? Math.round((1 - unitPrice / data.basePrice) * 100)
+      : 0;
 
   const maxStock = variant ? variant.stock : undefined;
   const overStock = maxStock !== undefined && qty > maxStock;
@@ -66,8 +80,53 @@ export function BuyBox(data: BuyBoxData) {
 
   const quickQtys = sortedTiers.map((t) => t.minQty);
 
+  function handleAddToCart() {
+    addToCart(
+      {
+        slug: data.slug,
+        name: data.name,
+        image: data.imageUrl,
+        variantId,
+        variantName: variant?.name ?? null,
+        unitLabel: data.unitLabel,
+        unitPrice: variant?.priceOverride ?? data.basePrice,
+        tiers: sortedTiers as CartTier[],
+      },
+      qty,
+    );
+    setAdded(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setAdded(false), 1600);
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Blok harga */}
+      <div className="rounded-sm bg-shopee-soft px-4 py-3">
+        <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+          <span className="text-3xl font-bold leading-none text-shopee">
+            {formatIDR(unitPrice)}
+          </span>
+          <span className="pb-0.5 text-sm text-neutral-500">/{data.unitLabel}</span>
+          {discountPct > 0 ? (
+            <>
+              <span className="pb-0.5 text-sm text-neutral-400 line-through">
+                {formatIDR(data.basePrice)}
+              </span>
+              <span className="mb-0.5 rounded-sm bg-shopee px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                -{discountPct}%
+              </span>
+            </>
+          ) : null}
+        </div>
+        <p className="mt-2 text-xs text-neutral-500">
+          Total{" "}
+          <span className="text-sm font-semibold text-shopee">{formatIDR(total)}</span> untuk{" "}
+          {qty} {data.unitLabel}
+          {activeTier ? ` · tier ${activeTier.minQty}+` : ""}
+        </p>
+      </div>
+
       {/* Pemilih varian */}
       {data.variants.length > 0 && (
         <div>
@@ -80,10 +139,10 @@ export function BuyBox(data: BuyBoxData) {
                 onClick={() => setVariantId(v.id)}
                 disabled={v.stock <= 0}
                 className={cn(
-                  "rounded-md border px-3 py-1.5 text-sm transition-colors",
+                  "rounded-sm border px-3 py-1.5 text-sm transition-colors",
                   v.id === variantId
-                    ? "border-teal-700 bg-teal-50 font-medium text-teal-800"
-                    : "border-neutral-300 bg-white text-neutral-700 hover:border-teal-400",
+                    ? "border-shopee bg-shopee-light font-medium text-shopee"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-shopee hover:text-shopee",
                   v.stock <= 0 && "cursor-not-allowed opacity-40 line-through",
                 )}
               >
@@ -95,52 +154,76 @@ export function BuyBox(data: BuyBoxData) {
         </div>
       )}
 
-      {/* Kuantitas + tier */}
+      {/* Jumlah */}
       <div>
-        <p className="mb-2 text-sm font-medium text-neutral-700">
-          Jumlah ({data.unitLabel}) — harga per pcs menurun sesuai kuantitas
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-md border border-neutral-300">
-            <Button variant="ghost" size="sm" className="rounded-r-none" onClick={() => setQty((q) => Math.max(1, q - 1))}>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-neutral-700">Jumlah</p>
+          {maxStock !== undefined ? (
+            <span className="text-xs text-neutral-400">Stok {maxStock} {data.unitLabel}</span>
+          ) : null}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="flex h-9 items-center overflow-hidden rounded-sm border border-neutral-300">
+            <button
+              type="button"
+              aria-label="Kurangi jumlah"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              className="flex h-full w-9 items-center justify-center text-lg text-neutral-600 transition-colors hover:bg-shopee-light hover:text-shopee"
+            >
               −
-            </Button>
+            </button>
             <input
               value={qty}
-              onChange={(e) => setQty(Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1))}
-              className="h-8 w-16 border-x border-neutral-300 text-center text-sm outline-none"
+              aria-label="Jumlah"
+              onChange={(e) =>
+                setQty(Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1))
+              }
+              className="h-full w-14 border-x border-neutral-300 text-center text-sm outline-none focus:border-shopee"
               inputMode="numeric"
             />
-            <Button variant="ghost" size="sm" className="rounded-l-none" onClick={() => setQty((q) => q + 1)}>
-              +
-            </Button>
-          </div>
-          {quickQtys.map((q) => (
             <button
-              key={q}
               type="button"
-              onClick={() => setQty(q)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs",
-                qty === q
-                  ? "border-teal-700 bg-teal-50 font-medium text-teal-800"
-                  : "border-neutral-300 text-neutral-600 hover:border-teal-400",
-              )}
+              aria-label="Tambah jumlah"
+              onClick={() => setQty((q) => q + 1)}
+              className="flex h-full w-9 items-center justify-center text-lg text-neutral-600 transition-colors hover:bg-shopee-light hover:text-shopee"
             >
-              {q}
+              +
             </button>
-          ))}
+          </div>
+
+          {quickQtys.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {quickQtys.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => setQty(q)}
+                  className={cn(
+                    "rounded-sm border px-2.5 py-1.5 text-xs transition-colors",
+                    qty === q
+                      ? "border-shopee bg-shopee-light font-semibold text-shopee"
+                      : "border-neutral-200 bg-white text-neutral-500 hover:border-shopee hover:text-shopee",
+                  )}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
-        {overStock && (
-          <p className="mt-1 text-xs text-amber-700">
+        {overStock ? (
+          <p className="mt-1.5 text-xs text-amber-700">
             Stok saat ini {maxStock} {data.unitLabel} — lebihnya akan dikonfirmasi via WhatsApp.
           </p>
-        )}
+        ) : null}
       </div>
 
-      {/* Tabel tier */}
+      {/* Tabel tier grosir */}
       {sortedTiers.length > 0 && (
-        <div className="overflow-hidden rounded-md border border-neutral-200">
+        <div className="overflow-hidden rounded-sm border border-neutral-200">
+          <p className="flex items-center gap-1.5 border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold text-neutral-700">
+            🏷️ Harga Grosir
+          </p>
           <table className="w-full text-sm">
             <tbody>
               {sortedTiers.map((t, i) => (
@@ -148,13 +231,17 @@ export function BuyBox(data: BuyBoxData) {
                   key={t.minQty}
                   className={cn(
                     "border-b border-neutral-100 last:border-0",
-                    activeTier?.minQty === t.minQty && "bg-teal-50 font-medium text-teal-900",
+                    activeTier?.minQty === t.minQty &&
+                      "bg-shopee-light font-semibold text-shopee",
                   )}
                 >
                   <td className="px-3 py-1.5">
-                    {i === sortedTiers.length - 1 ? `≥ ${t.minQty}` : `= ${t.minQty}`} {data.unitLabel}
+                    {i === sortedTiers.length - 1 ? `≥ ${t.minQty}` : `= ${t.minQty}`}{" "}
+                    {data.unitLabel}
                   </td>
-                  <td className="px-3 py-1.5 text-right">{formatIDR(t.pricePerUnit)}/{data.unitLabel}</td>
+                  <td className="px-3 py-1.5 text-right">
+                    {formatIDR(t.pricePerUnit)}/{data.unitLabel}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -162,33 +249,63 @@ export function BuyBox(data: BuyBoxData) {
         </div>
       )}
 
-      {/* Harga aktif */}
-      <div className="rounded-lg bg-neutral-50 p-3">
-        <p className="text-sm text-neutral-500">
-          Harga aktif: <span className="font-semibold text-neutral-900">{formatIDR(unitPrice)}/{data.unitLabel}</span>
-          {activeTier && <span className="ml-1 text-xs text-teal-700">(tier {activeTier.minQty}+)</span>}
-        </p>
-        <p className="mt-1 text-2xl font-bold text-teal-800">{formatIDR(total)}</p>
-        {data.isPreOrder && data.leadTimeDays && (
-          <p className="mt-1 text-xs text-amber-700">
-            <Badge variant="warning">Pre-Order</Badge>{" "}
-            estimasi produksi ±{data.leadTimeDays} hari setelah desain disepakati
-          </p>
-        )}
-      </div>
-
       {/* Aksi utama */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Link href={checkoutHref} className={cn(buttonVariants({ variant: "coral", size: "lg" }))}>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "flex-1",
+            added && "border-success bg-success text-white hover:bg-success",
+          )}
+        >
+          {added ? (
+            <>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-4 w-4" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              Ditambahkan ke Keranjang
+            </>
+          ) : (
+            <>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-4 w-4" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 3h2.2l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.46-1.16L20.5 7.2H6" />
+                <circle cx="9" cy="19.5" r="1.3" fill="currentColor" stroke="none" />
+                <circle cx="17" cy="19.5" r="1.3" fill="currentColor" stroke="none" />
+                <path strokeLinecap="round" d="M12.5 9.5v4M10.5 11.5h4" />
+              </svg>
+              Tambah ke Keranjang
+            </>
+          )}
+        </button>
+        <Link
+          href={checkoutHref}
+          className={cn(buttonVariants({ variant: "coral", size: "lg" }), "flex-1")}
+        >
           Beli Sekarang
         </Link>
-        <a href={waHref} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
-          💬 Chat WhatsApp
-        </a>
       </div>
-      <p className="text-xs text-neutral-400">
-        Desain/logo disepakati via WhatsApp setelah pesanan masuk. Garansi retur bila rusak/kurang/salah kirim.
-      </p>
+
+      <a
+        href={waHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-2 rounded-sm border border-neutral-200 bg-white py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-success hover:text-success"
+      >
+        💬 Chat WhatsApp — konsultasi desain &amp; logo
+      </a>
+
+      {/* Jaminan */}
+      <ul className="grid gap-2 rounded-sm border border-neutral-100 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
+        <li className="flex items-center gap-1.5">🛡️ Garansi retur 3×24 jam</li>
+        <li className="flex items-center gap-1.5">📝 Desain disepakati via WhatsApp</li>
+        <li className="flex items-center gap-1.5">
+          {data.isPreOrder && data.leadTimeDays
+            ? `⏱️ Pre-Order ±${data.leadTimeDays} hari`
+            : "⚡ Siap kirim"}
+        </li>
+      </ul>
     </div>
   );
 }

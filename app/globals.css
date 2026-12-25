@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f5f5;
+  --foreground: #212121;
 }
 
 @theme inline {
@@ -10,17 +10,32 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Palet Shopee */
+  --color-shopee: #ee4d2d;
+  --color-shopee-dark: #d73211;
+  --color-shopee-light: #fff3ee;
+  --color-shopee-soft: #fff8f5;
+  --color-shopee-yellow: #ffd839;
+  --color-success: #26aa99;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Sembunyikan scrollbar untuk baris produk horizontal */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Latitude scroll halus untuk anchor (#produk, #flash-sale) di bawah header sticky */
+html {
+  scroll-behavior: smooth;
 }
