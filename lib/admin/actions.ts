@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { put } from "@vercel/blob";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/admin/settings";
+import { slugify } from "@/lib/format";
+import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -56,7 +58,7 @@ export async function logoutAction(): Promise<void> {
   redirect("/admin/login");
 }
 
-// ─── Produk ─────────────────────────────────────────────────────────────────
+// ─── Util internal ──────────────────────────────────────────────────────────
 
 const numOrNull = (v: FormDataEntryValue | null): number | null => {
   const s = String(v ?? "").trim().replace(/[^\d.-]/g, "");
@@ -65,45 +67,181 @@ const numOrNull = (v: FormDataEntryValue | null): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/** Tambah / ganti query param pada URL relatif. */
+function withParam(url: string, key: string, value: string): string {
+  const u = new URL(url, "http://lokal");
+  u.searchParams.set(key, value);
+  return `${u.pathname}${u.search}`;
+}
+
+function safeProductBack(raw: unknown): string {
+  const back = String(raw ?? "/admin/produk");
+  return back.startsWith("/admin/produk") ? back : "/admin/produk";
+}
+
+async function uniqueProductSlug(base: string, excludeId?: string): Promise<string> {
+  const root = slugify(base) || "produk";
+  let slug = root;
+  let n = 2;
+  for (;;) {
+    const found = await prisma.product.findFirst({
+      where: { slug, ...(excludeId ? { id: { not: excludeId } } : {}) },
+      select: { id: true },
+    });
+    if (!found) return slug;
+    slug = `${root}-${n++}`;
+  }
+}
+
+async function uniqueManualSku(): Promise<string> {
+  let n = 1;
+  for (;;) {
+    const sku = `DS-MNL-${String(n).padStart(3, "0")}`;
+    const found = await prisma.product.findUnique({ where: { sku }, select: { id: true } });
+    if (!found) return sku;
+    n += 1;
+  }
+}
+
+// ─── Produk ─────────────────────────────────────────────────────────────────
+
 export async function saveProductAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
   const id = String(formData.get("id") ?? "");
-  const product = await prisma.product.findUnique({ where: { id } });
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { variants: { select: { id: true, isActive: true } } },
+  });
   if (!product) redirect("/admin/produk");
 
   const categoryId = String(formData.get("categoryId") ?? "");
-  await prisma.product.update({
-    where: { id },
-    data: {
-      name: String(formData.get("name") ?? product.name).trim() || product.name,
-      description: String(formData.get("description") ?? "").trim() || null,
-      categoryId: categoryId || null,
-      basePrice: numOrNull(formData.get("basePrice")) ?? product.basePrice,
-      unitLabel: String(formData.get("unitLabel") ?? "").trim() || product.unitLabel || "pcs",
-      isPreOrder: formData.get("isPreOrder") === "on",
-      leadTimeDays: numOrNull(formData.get("leadTimeDays")),
-      stock: numOrNull(formData.get("stock")) ?? product.stock,
-      isActive: formData.get("isActive") === "on",
-    },
-  });
-
-  // Varian: stok & override harga
-  const variantIds = formData.getAll("variantId").map(String);
-  const variantStocks = formData.getAll("variantStock").map(String);
-  const variantPrices = formData.getAll("variantPrice").map(String);
-  for (let i = 0; i < variantIds.length; i++) {
-    const stock = numOrNull(variantStocks[i]);
-    const override = numOrNull(variantPrices[i]);
-    await prisma.productVariant.updateMany({
-      where: { id: variantIds[i], productId: id },
+  try {
+    await prisma.product.update({
+      where: { id },
       data: {
-        ...(stock !== null ? { stock } : {}),
-        priceOverride: override,
+        name: String(formData.get("name") ?? product.name).trim() || product.name,
+        description: String(formData.get("description") ?? "").trim() || null,
+        categoryId: categoryId || null,
+        basePrice: Math.max(0, numOrNull(formData.get("basePrice")) ?? Number(product.basePrice)),
+        unitLabel: String(formData.get("unitLabel") ?? "").trim() || product.unitLabel || "pcs",
+        isPreOrder: formData.get("isPreOrder") === "on",
+        leadTimeDays: numOrNull(formData.get("leadTimeDays")),
+        stock: Math.max(0, numOrNull(formData.get("stock")) ?? product.stock),
+        isActive: formData.get("isActive") === "on",
       },
     });
+  } catch {
+    redirect(`/admin/produk/${id}?galat=simpan`);
   }
 
-  // Tier harga level produk (variantId null): ganti semua sesuai form
+  // ── Varian: update yang ada, tambah baru, hapus/nonaktifkan yang dibuang
+  const vKeys = formData.getAll("variantKey").map(String);
+  const vIds = formData.getAll("variantId").map(String);
+  const vNames = formData.getAll("variantName").map(String);
+  const vSkus = formData.getAll("variantSku").map(String);
+  const vStocks = formData.getAll("variantStock").map(String);
+  const vPrices = formData.getAll("variantPrice").map(String);
+
+  const existingIds = new Set(product.variants.map((v) => v.id));
+  const submittedExistingIds = new Set<string>();
+
+  const parseVariantTiers = (key: string) => {
+    const mins = formData.getAll(`vtierMin_${key}`).map(String);
+    const prices = formData.getAll(`vtierPrice_${key}`).map(String);
+    const rows: { minQty: number; pricePerUnit: number }[] = [];
+    for (let i = 0; i < mins.length; i++) {
+      const minQty = numOrNull(mins[i]);
+      const price = numOrNull(prices[i]);
+      if (minQty !== null && price !== null && minQty > 0) rows.push({ minQty, pricePerUnit: price });
+    }
+    return rows;
+  };
+
+  for (let i = 0; i < vKeys.length; i++) {
+    const key = vKeys[i];
+    const vid = vIds[i] || null;
+    const name = (vNames[i] ?? "").trim();
+    if (!name) continue;
+    const stock = numOrNull(vStocks[i]);
+    const price = numOrNull(vPrices[i]);
+    const tiers = parseVariantTiers(key);
+
+    if (vid && existingIds.has(vid)) {
+      submittedExistingIds.add(vid);
+      try {
+        await prisma.productVariant.update({
+          where: { id: vid },
+          data: {
+            name,
+            ...(stock !== null ? { stock: Math.max(0, stock) } : {}),
+            priceOverride: price,
+            isActive: true,
+          },
+        });
+        await prisma.priceTier.deleteMany({ where: { variantId: vid } });
+        if (tiers.length > 0) {
+          await prisma.priceTier.createMany({
+            data: tiers.map((t) => ({ productId: id, variantId: vid, ...t })),
+          });
+        }
+      } catch {
+        // nama bentrok dengan varian lain — lewati
+      }
+    } else {
+      let sku = (vSkus[i] ?? "").trim().toUpperCase();
+      if (!sku) {
+        let n = product.variants.length + 1;
+        for (;;) {
+          const candidate = `${product.sku}-V${n++}`;
+          const found = await prisma.productVariant.findUnique({
+            where: { sku: candidate },
+            select: { id: true },
+          });
+          if (!found) {
+            sku = candidate;
+            break;
+          }
+        }
+      } else {
+        const found = await prisma.productVariant.findUnique({
+          where: { sku },
+          select: { id: true },
+        });
+        if (found) continue;
+      }
+      try {
+        const created = await prisma.productVariant.create({
+          data: {
+            productId: id,
+            sku,
+            name,
+            stock: Math.max(0, stock ?? 0),
+            priceOverride: price,
+            isActive: true,
+          },
+        });
+        if (tiers.length > 0) {
+          await prisma.priceTier.createMany({
+            data: tiers.map((t) => ({ productId: id, variantId: created.id, ...t })),
+          });
+        }
+      } catch {
+        // nama bentrok — lewati
+      }
+    }
+  }
+
+  for (const v of product.variants) {
+    if (submittedExistingIds.has(v.id)) continue;
+    try {
+      await prisma.productVariant.delete({ where: { id: v.id } });
+    } catch {
+      // sudah dipakai pesanan/bundle → nonaktifkan saja
+      await prisma.productVariant.update({ where: { id: v.id }, data: { isActive: false } }).catch(() => {});
+    }
+  }
+
+  // ── Tier harga level produk (variantId null): ganti semua sesuai form
   await prisma.priceTier.deleteMany({ where: { productId: id, variantId: null } });
   const tierMin = formData.getAll("tierMinQty").map(String);
   const tierPrice = formData.getAll("tierPrice").map(String);
@@ -119,22 +257,96 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     });
   }
 
-  // Gambar: hapus yang tidak dicentang, tambah URL baru bila diisi
-  const keptIds = formData.getAll("imageKeep").map(String);
-  if (keptIds.length > 0) {
-    await prisma.productImage.deleteMany({ where: { productId: id, id: { notIn: keptIds } } });
-  } else {
-    await prisma.productImage.deleteMany({ where: { productId: id } });
+  // ── Foto: daftar URL dari form (berurutan) + file upload (Vercel Blob)
+  const urls = formData.getAll("imageUrl").map((v) => String(v).trim()).filter(Boolean);
+  const files = formData
+    .getAll("imageFiles")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  const uploadedUrls: string[] = [];
+  if (files.length > 0) {
+    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    if (!token) redirect(`/admin/produk/${id}?galat=blob`);
+    if (files.length > 6) redirect(`/admin/produk/${id}?galat=foto-banyak`);
+    if (files.some((f) => f.size > 5 * 1024 * 1024 || !f.type.startsWith("image/"))) {
+      redirect(`/admin/produk/${id}?galat=foto`);
+    }
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const blob = await put(`produk/${id}/${Date.now()}-${i}.${ext}`, f, {
+          access: "public",
+          token,
+          addRandomSuffix: true,
+        });
+        uploadedUrls.push(blob.url);
+      }
+    } catch {
+      redirect(`/admin/produk/${id}?galat=upload`);
+    }
   }
-  const newUrl = String(formData.get("newImageUrl") ?? "").trim();
-  if (newUrl) {
-    const count = await prisma.productImage.count({ where: { productId: id } });
-    await prisma.productImage.create({ data: { productId: id, url: newUrl, position: count } });
+
+  const allUrls = [...urls, ...uploadedUrls].slice(0, 12);
+  await prisma.productImage.deleteMany({ where: { productId: id, variantId: null } });
+  if (allUrls.length > 0) {
+    await prisma.productImage.createMany({
+      data: allUrls.map((url, i) => ({ productId: id, variantId: null, url, position: i })),
+    });
+  }
+
+  revalidatePath("/admin/produk");
+  revalidatePath(`/admin/produk/${id}`);
+  revalidatePath("/");
+  revalidatePath(`/produk/${product.slug}`);
+  redirect(`/admin/produk/${id}?tersimpan=1`);
+}
+
+export async function createProductAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) redirect("/admin/produk/tambah?galat=nama");
+
+  let sku = String(formData.get("sku") ?? "").trim().toUpperCase();
+  if (sku) {
+    const found = await prisma.product.findUnique({ where: { sku }, select: { id: true } });
+    if (found) redirect("/admin/produk/tambah?galat=sku");
+  } else {
+    sku = await uniqueManualSku();
+  }
+
+  const slug = await uniqueProductSlug(name);
+  const categoryId = String(formData.get("categoryId") ?? "").trim() || null;
+  const imageUrl = String(formData.get("imageUrl") ?? "").trim();
+
+  let createdId: string;
+  try {
+    const created = await prisma.product.create({
+      data: {
+        sku,
+        name,
+        slug,
+        description: String(formData.get("description") ?? "").trim() || null,
+        categoryId,
+        basePrice: Math.max(0, numOrNull(formData.get("basePrice")) ?? 0),
+        unitLabel: String(formData.get("unitLabel") ?? "").trim() || "pcs",
+        stock: Math.max(0, numOrNull(formData.get("stock")) ?? 0),
+        isPreOrder: formData.get("isPreOrder") === "on",
+        leadTimeDays: numOrNull(formData.get("leadTimeDays")),
+        isActive: formData.get("isActive") === "on",
+        ...(imageUrl
+          ? { images: { create: [{ url: imageUrl, position: 0 }] } }
+          : {}),
+      },
+      select: { id: true },
+    });
+    createdId = created.id;
+  } catch {
+    redirect("/admin/produk/tambah?galat=simpan");
   }
 
   revalidatePath("/admin/produk");
   revalidatePath("/");
-  redirect(`/admin/produk/${id}?tersimpan=1`);
+  redirect(`/admin/produk/${createdId}?tersimpan=1`);
 }
 
 export async function toggleProductActiveAction(formData: FormData): Promise<void> {
@@ -143,10 +355,205 @@ export async function toggleProductActiveAction(formData: FormData): Promise<voi
   const active = formData.get("active") === "1";
   const product = await prisma.product.findUnique({ where: { id }, select: { isActive: true } });
   if (product) {
-    await prisma.product.update({ where: { id }, data: { isActive: active ?? !product.isActive } });
+    await prisma.product.update({
+      where: { id },
+      data: { isActive: active === true ? true : false },
+    });
   }
   revalidatePath("/admin/produk");
   revalidatePath("/");
+}
+
+export async function bulkProductAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const back = safeProductBack(formData.get("back"));
+  const ids = formData.getAll("ids").map(String).filter(Boolean);
+  const aksi = String(formData.get("aksi") ?? "");
+  if (ids.length === 0) redirect(withParam(back, "galat", "pilih-produk"));
+
+  if (aksi === "aktifkan" || aksi === "nonaktifkan") {
+    await prisma.product.updateMany({
+      where: { id: { in: ids } },
+      data: { isActive: aksi === "aktifkan" },
+    });
+  } else if (aksi === "kategori") {
+    const categoryId = String(formData.get("bulkCategoryId") ?? "").trim() || null;
+    await prisma.product.updateMany({
+      where: { id: { in: ids } },
+      data: { categoryId },
+    });
+  } else if (aksi === "harga") {
+    const pct = numOrNull(formData.get("bulkPercent"));
+    if (pct === null || pct === 0) redirect(withParam(back, "galat", "persen"));
+    const products = await prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, basePrice: true },
+    });
+    for (const p of products) {
+      const next = Math.max(0, Math.round(Number(p.basePrice) * (1 + pct / 100)));
+      await prisma.product.update({ where: { id: p.id }, data: { basePrice: next } });
+    }
+  } else {
+    redirect(withParam(back, "galat", "aksi"));
+  }
+
+  revalidatePath("/admin/produk");
+  revalidatePath("/");
+  redirect(withParam(back, "pesan", `${ids.length} produk diperbarui`));
+}
+
+// ─── Kategori ───────────────────────────────────────────────────────────────
+
+async function uniqueCategorySlug(name: string): Promise<string> {
+  const root = slugify(name) || "kategori";
+  let slug = root;
+  let n = 2;
+  for (;;) {
+    const found = await prisma.category.findUnique({ where: { slug }, select: { id: true } });
+    if (!found) return slug;
+    slug = `${root}-${n++}`;
+  }
+}
+
+export async function createCategoryAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) redirect("/admin/kategori?galat=nama");
+  const slug = await uniqueCategorySlug(name);
+  try {
+    await prisma.category.create({ data: { name, slug } });
+  } catch {
+    redirect("/admin/kategori?galat=simpan");
+  }
+  revalidatePath("/admin/kategori");
+  revalidatePath("/");
+  redirect("/admin/kategori?pesan=Kategori ditambahkan");
+}
+
+export async function renameCategoryAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!id || !name) redirect("/admin/kategori?galat=nama");
+  try {
+    await prisma.category.update({ where: { id }, data: { name } });
+  } catch {
+    redirect("/admin/kategori?galat=simpan");
+  }
+  revalidatePath("/admin/kategori");
+  revalidatePath("/");
+  redirect("/admin/kategori?pesan=Nama kategori diperbarui");
+}
+
+export async function deleteCategoryAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  if (!id) redirect("/admin/kategori");
+  const count = await prisma.product.count({ where: { categoryId: id } });
+  if (count > 0) redirect("/admin/kategori?galat=masih-dipakai");
+  try {
+    await prisma.category.delete({ where: { id } });
+  } catch {
+    redirect("/admin/kategori?galat=simpan");
+  }
+  revalidatePath("/admin/kategori");
+  revalidatePath("/");
+  redirect("/admin/kategori?pesan=Kategori dihapus");
+}
+
+// ─── Bundle / Paket ─────────────────────────────────────────────────────────
+
+export async function saveBundleAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const price = numOrNull(formData.get("price"));
+  if (!name || price === null || price < 0) {
+    redirect(id ? `/admin/bundle/${id}?galat=data` : "/admin/bundle/baru?galat=data");
+  }
+
+  const productIds = formData.getAll("itemProductId").map(String);
+  const variantIds = formData.getAll("itemVariantId").map(String);
+  const qtys = formData.getAll("itemQty").map(String);
+  const items: { productId: string; variantId: string | null; qty: number }[] = [];
+  for (let i = 0; i < productIds.length; i++) {
+    const productId = productIds[i];
+    const qty = numOrNull(qtys[i] ?? null);
+    if (!productId || qty === null || qty < 1) continue;
+    items.push({
+      productId,
+      variantId: (variantIds[i] ?? "").trim() || null,
+      qty: Math.floor(qty),
+    });
+  }
+  if (items.length === 0) {
+    redirect(id ? `/admin/bundle/${id}?galat=item` : "/admin/bundle/baru?galat=item");
+  }
+
+  const data = {
+    name,
+    description: String(formData.get("description") ?? "").trim() || null,
+    price,
+    isActive: formData.get("isActive") === "on",
+  };
+
+  let bundleId = id;
+  try {
+    if (id) {
+      await prisma.bundle.update({ where: { id }, data });
+      await prisma.bundleItem.deleteMany({ where: { bundleId: id } });
+    } else {
+      const base = slugify(name) || "paket";
+      let slug = base;
+      let n = 2;
+      for (;;) {
+        const found = await prisma.bundle.findUnique({ where: { slug }, select: { id: true } });
+        if (!found) break;
+        slug = `${base}-${n++}`;
+      }
+      const created = await prisma.bundle.create({ data: { ...data, slug }, select: { id: true } });
+      bundleId = created.id;
+    }
+    await prisma.bundleItem.createMany({
+      data: items.map((it) => ({ bundleId, ...it })),
+    });
+  } catch {
+    redirect(id ? `/admin/bundle/${id}?galat=simpan` : "/admin/bundle/baru?galat=simpan");
+  }
+
+  revalidatePath("/admin/bundle");
+  revalidatePath("/");
+  redirect(`/admin/bundle/${bundleId}?tersimpan=1`);
+}
+
+export async function toggleBundleAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const bundle = await prisma.bundle.findUnique({ where: { id }, select: { isActive: true } });
+  if (bundle) {
+    await prisma.bundle.update({ where: { id }, data: { isActive: !bundle.isActive } });
+  }
+  revalidatePath("/admin/bundle");
+  revalidatePath("/");
+}
+
+export async function deleteBundleAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  if (id) {
+    try {
+      await prisma.bundle.delete({ where: { id } });
+    } catch {
+      // pernah dipakai pesanan → nonaktifkan saja
+      await prisma.bundle.update({ where: { id }, data: { isActive: false } }).catch(() => {});
+      revalidatePath("/admin/bundle");
+      revalidatePath("/");
+      redirect("/admin/bundle?pesan=Bundle dinonaktifkan karena pernah dipakai pesanan");
+    }
+  }
+  revalidatePath("/admin/bundle");
+  revalidatePath("/");
+  redirect("/admin/bundle?pesan=Bundle dihapus");
 }
 
 // ─── Pesanan ────────────────────────────────────────────────────────────────
@@ -161,28 +568,105 @@ const ORDER_STATUSES = [
   "CANCELLED",
   "REFUNDED",
 ] as const;
+type OrderStatusName = (typeof ORDER_STATUSES)[number];
 
 export async function saveOrderAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
-  if (!ORDER_STATUSES.includes(status as (typeof ORDER_STATUSES)[number])) return;
+  if (!ORDER_STATUSES.includes(status as OrderStatusName)) return;
 
   const order = await prisma.order.findUnique({ where: { id } });
   if (!order) redirect("/admin/pesanan");
 
+  const next = status as OrderStatusName;
   await prisma.order.update({
     where: { id },
     data: {
-      status: status as (typeof ORDER_STATUSES)[number],
+      status: next,
       courierCode: String(formData.get("courierCode") ?? "").trim() || null,
       courierService: String(formData.get("courierService") ?? "").trim() || null,
       trackingNumber: String(formData.get("trackingNumber") ?? "").trim() || null,
+      designConfirmedAt:
+        next === "IN_PRODUCTION" ? order.designConfirmedAt ?? new Date() : order.designConfirmedAt,
+      shippedAt: next === "SHIPPED" ? order.shippedAt ?? new Date() : order.shippedAt,
+      deliveredAt: next === "DELIVERED" ? order.deliveredAt ?? new Date() : order.deliveredAt,
+      claimDeadlineAt:
+        next === "DELIVERED"
+          ? order.claimDeadlineAt ?? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+          : order.claimDeadlineAt,
+      completedAt: next === "COMPLETED" ? order.completedAt ?? new Date() : order.completedAt,
+      cancelledAt: next === "CANCELLED" ? order.cancelledAt ?? new Date() : order.cancelledAt,
     },
   });
+
+  if (next === "SHIPPED" && !order.shippedAt) {
+    await prisma.shipmentEvent.create({
+      data: {
+        orderId: id,
+        status: "SHIPPED",
+        description: `Dikirim${
+          String(formData.get("courierCode") ?? "").trim()
+            ? ` via ${String(formData.get("courierCode")).trim().toUpperCase()}`
+            : ""
+        }${String(formData.get("trackingNumber") ?? "").trim() ? ` — resi ${String(formData.get("trackingNumber")).trim()}` : ""}`,
+        occurredAt: new Date(),
+      },
+    });
+  }
+
   revalidatePath("/admin/pesanan");
   revalidatePath(`/admin/pesanan/${id}`);
   revalidatePath("/pesanan");
+}
+
+/** Tambah catatan internal untuk sebuah pesanan (tidak tampil ke pembeli). */
+export async function addOrderNoteAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  if (!id || !body) redirect(`/admin/pesanan/${id}`);
+  await prisma.orderNote.create({ data: { orderId: id, body } });
+  revalidatePath(`/admin/pesanan/${id}`);
+}
+
+/** Hapus catatan internal. */
+export async function deleteOrderNoteAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const noteId = String(formData.get("noteId") ?? "");
+  if (noteId) {
+    await prisma.orderNote.delete({ where: { id: noteId } }).catch(() => {});
+  }
+  revalidatePath(`/admin/pesanan/${id}`);
+}
+
+/** Tangani klaim/komplain: set status + catatan resolusi. */
+export async function resolveComplaintAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const complaintId = String(formData.get("complaintId") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const allowed = ["OPEN", "INFO_REQUESTED", "APPROVED", "REJECTED", "RESOLVED"] as const;
+  if (!complaintId || !allowed.includes(status as (typeof allowed)[number])) {
+    redirect("/admin/klaim");
+  }
+  const note = String(formData.get("resolutionNote") ?? "").trim() || null;
+
+  const complaint = await prisma.complaint.findUnique({ where: { id: complaintId } });
+  if (!complaint) redirect("/admin/klaim");
+
+  await prisma.complaint.update({
+    where: { id: complaintId },
+    data: {
+      status: status as (typeof allowed)[number],
+      resolutionNote: note,
+      decidedAt: status === "RESOLVED" || status === "APPROVED" ? new Date() : complaint.decidedAt,
+    },
+  });
+
+  revalidatePath("/admin/klaim");
+  revalidatePath(`/admin/pesanan/${complaint.orderId}`);
+  redirect(status === "OPEN" || status === "INFO_REQUESTED" ? "/admin/klaim" : "/admin/klaim?pesan=Diproses");
 }
 
 // ─── Voucher ────────────────────────────────────────────────────────────────
@@ -190,13 +674,15 @@ export async function saveOrderAction(formData: FormData): Promise<void> {
 export async function createVoucherAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
   const code = String(formData.get("code") ?? "").trim().toUpperCase();
-  if (!code) return;
+  if (!code) redirect("/admin/voucher?galat=kode");
   const type = String(formData.get("type") ?? "PERCENT") === "FIXED" ? "FIXED" : "PERCENT";
   const value = numOrNull(formData.get("value"));
-  if (value === null || value <= 0) return;
+  if (value === null || value <= 0) redirect("/admin/voucher?galat=nilai");
 
   const endsAtRaw = String(formData.get("endsAt") ?? "").trim();
   const endsAt = endsAtRaw ? new Date(endsAtRaw) : null;
+  const startsAtRaw = String(formData.get("startsAt") ?? "").trim();
+  const startsAt = startsAtRaw ? new Date(startsAtRaw) : null;
 
   try {
     await prisma.voucher.create({
@@ -208,15 +694,52 @@ export async function createVoucherAction(formData: FormData): Promise<void> {
         maxDiscount: numOrNull(formData.get("maxDiscount")),
         usageLimit: numOrNull(formData.get("usageLimit")),
         boundPhone: String(formData.get("boundPhone") ?? "").replace(/\D/g, "") || null,
+        startsAt: startsAt && !Number.isNaN(startsAt.getTime()) ? startsAt : null,
         endsAt: endsAt && !Number.isNaN(endsAt.getTime()) ? endsAt : null,
         isActive: true,
       },
     });
   } catch {
-    // kode duplikat — abaikan (sudah ada)
+    // kode duplikat — sudah ada
+    redirect("/admin/voucher?galat=duplikat");
   }
   revalidatePath("/admin/voucher");
   revalidatePath("/");
+  redirect("/admin/voucher?pesan=Voucher dibuat");
+}
+
+export async function updateVoucherAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  if (!id) redirect("/admin/voucher");
+  const value = numOrNull(formData.get("value"));
+  if (value === null || value <= 0) redirect("/admin/voucher?galat=nilai");
+
+  const endsAtRaw = String(formData.get("endsAt") ?? "").trim();
+  const endsAt = endsAtRaw ? new Date(endsAtRaw) : null;
+  const startsAtRaw = String(formData.get("startsAt") ?? "").trim();
+  const startsAt = startsAtRaw ? new Date(startsAtRaw) : null;
+
+  try {
+    await prisma.voucher.update({
+      where: { id },
+      data: {
+        type: String(formData.get("type") ?? "PERCENT") === "FIXED" ? "FIXED" : "PERCENT",
+        value,
+        minPurchase: numOrNull(formData.get("minPurchase")),
+        maxDiscount: numOrNull(formData.get("maxDiscount")),
+        usageLimit: numOrNull(formData.get("usageLimit")),
+        startsAt: startsAt && !Number.isNaN(startsAt.getTime()) ? startsAt : null,
+        endsAt: endsAt && !Number.isNaN(endsAt.getTime()) ? endsAt : null,
+        boundPhone: String(formData.get("boundPhone") ?? "").replace(/\D/g, "") || null,
+      },
+    });
+  } catch {
+    redirect("/admin/voucher?galat=simpan");
+  }
+  revalidatePath("/admin/voucher");
+  revalidatePath("/");
+  redirect("/admin/voucher?pesan=Voucher diperbarui");
 }
 
 export async function toggleVoucherAction(formData: FormData): Promise<void> {
@@ -248,16 +771,31 @@ export async function deleteVoucherAction(formData: FormData): Promise<void> {
 export async function saveSettingsAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
 
-  const settings: StoreSettings = {
-    handlingFee: numOrNull(formData.get("handlingFee")) ?? DEFAULT_SETTINGS.handlingFee,
+  const current = parseStoreSettings(
+    (await prisma.siteSetting.findUnique({ where: { key: "toko" } }))?.value,
+  );
+
+  const rawFree = String(formData.get("freeShippingMin") ?? "").trim();
+  const freeShippingMin = rawFree === "" ? null : numOrNull(rawFree);
+
+  const settings = {
+    ...current,
+    handlingFee: Math.max(0, numOrNull(formData.get("handlingFee")) ?? DEFAULT_SETTINGS.handlingFee),
     loyalty: {
       enabled: formData.get("loyaltyEnabled") === "on",
-      everyNthOrder: numOrNull(formData.get("everyNthOrder")) ?? 5,
+      everyNthOrder: Math.max(2, Math.round(numOrNull(formData.get("everyNthOrder")) ?? 5)),
       discountType: String(formData.get("loyaltyType") ?? "") === "FIXED" ? "FIXED" : "PERCENT",
-      discountValue: numOrNull(formData.get("loyaltyValue")) ?? 5,
+      discountValue: Math.max(1, numOrNull(formData.get("loyaltyValue")) ?? 5),
       maxDiscount: numOrNull(formData.get("loyaltyMaxDiscount")),
       minPurchase: numOrNull(formData.get("loyaltyMinPurchase")),
-      validDays: numOrNull(formData.get("loyaltyValidDays")) ?? 45,
+      validDays: Math.max(1, Math.round(numOrNull(formData.get("loyaltyValidDays")) ?? 45)),
+    },
+    shipping: {
+      freeShippingMin: freeShippingMin !== null && freeShippingMin > 0 ? freeShippingMin : null,
+      note: String(formData.get("shippingNote") ?? "").trim(),
+    },
+    payment: {
+      expiryHours: Math.max(1, Math.round(numOrNull(formData.get("expiryHours")) ?? 24)),
     },
   };
 
@@ -268,5 +806,7 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/admin/pengaturan");
+  revalidatePath("/admin/pengiriman");
   revalidatePath("/");
+  redirect("/admin/pengaturan?tersimpan=1");
 }

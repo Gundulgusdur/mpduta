@@ -1,69 +1,28 @@
-import Link from "next/link";
-import { logoutAction } from "@/lib/admin/actions";
+import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin/auth";
+import { AdminShell, type AdminBadges } from "@/components/admin/admin-shell";
 
-const NAV = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/produk", label: "Produk" },
-  { href: "/admin/pesanan", label: "Pesanan" },
-  { href: "/admin/voucher", label: "Voucher" },
-  { href: "/admin/pengaturan", label: "Pengaturan" },
-  { href: "/admin/impor", label: "Impor & Ekspor" },
-];
+const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
 
 /** Chrome + gerbang sesi untuk seluruh area /admin (kecuali /admin/login). */
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
 
+  const badges: AdminBadges = { orders: 0, complaints: 0 };
+  try {
+    const [orders, complaints] = await Promise.all([
+      prisma.order.count({ where: { status: { in: ["AWAITING_DESIGN", "IN_PRODUCTION"] } } }),
+      prisma.complaint.count({ where: { status: { in: ["OPEN", "INFO_REQUESTED"] } } }),
+    ]);
+    badges.orders = orders;
+    badges.complaints = complaints;
+  } catch {
+    // DB belum siap — badge 0
+  }
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b-2 border-shopee bg-white shadow-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-shopee text-sm font-black text-white">
-              D
-            </span>
-            <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight text-neutral-900">Admin Toko</p>
-              <p className="text-[10px] uppercase tracking-wider text-neutral-400">
-                Duta Sablon Cup
-              </p>
-            </div>
-          </div>
-
-          <nav className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-x-auto text-sm">
-            {NAV.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-neutral-600 transition-colors hover:bg-shopee-light hover:text-shopee"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
-            <Link
-              href="/"
-              target="_blank"
-              className="rounded-xl border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
-            >
-              Lihat Toko ↗
-            </Link>
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="rounded-xl bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
-              >
-                Keluar
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
-    </div>
+    <AdminShell storeName={STORE_NAME} badges={badges}>
+      {children}
+    </AdminShell>
   );
 }

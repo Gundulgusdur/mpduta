@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { saveSettingsAction } from "@/lib/admin/actions";
-import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/admin/settings";
+import { DEFAULT_SETTINGS, parseStoreSettings, type StoreSettings } from "@/lib/admin/settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Pengaturan membaca DB — blocking render.
@@ -10,28 +10,11 @@ const inputCls =
   "h-9 w-full rounded-xl border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
 const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
-function loadSettings(value: unknown): StoreSettings {
-  if (!value || typeof value !== "object") return DEFAULT_SETTINGS;
-  const raw = value as Partial<StoreSettings>;
-  return {
-    handlingFee: typeof raw.handlingFee === "number" ? raw.handlingFee : DEFAULT_SETTINGS.handlingFee,
-    loyalty: {
-      enabled: raw.loyalty?.enabled ?? DEFAULT_SETTINGS.loyalty.enabled,
-      everyNthOrder: raw.loyalty?.everyNthOrder ?? DEFAULT_SETTINGS.loyalty.everyNthOrder,
-      discountType: raw.loyalty?.discountType ?? DEFAULT_SETTINGS.loyalty.discountType,
-      discountValue: raw.loyalty?.discountValue ?? DEFAULT_SETTINGS.loyalty.discountValue,
-      maxDiscount: raw.loyalty?.maxDiscount ?? null,
-      minPurchase: raw.loyalty?.minPurchase ?? null,
-      validDays: raw.loyalty?.validDays ?? DEFAULT_SETTINGS.loyalty.validDays,
-    },
-  };
-}
-
 export default async function AdminPengaturanPage() {
-  let settings = DEFAULT_SETTINGS;
+  let settings: StoreSettings = DEFAULT_SETTINGS;
   try {
     const row = await prisma.siteSetting.findUnique({ where: { key: "toko" } });
-    if (row) settings = loadSettings(row.value);
+    if (row) settings = parseStoreSettings(row.value);
   } catch {
     // DB belum siap — pakai default
   }

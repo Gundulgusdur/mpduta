@@ -202,6 +202,8 @@ model Order {
   courierCode    String?
   courierService String?
   trackingNumber String?
+  shippingMethodId String?
+  shippingMethod   ShippingMethod? @relation(fields: [shippingMethodId], references: [id])
 
   paymentExpiredAt DateTime? // +24 jam dari pembuatan
   designConfirmedAt DateTime? // desain/logo disepakati via WA
@@ -218,6 +220,7 @@ model Order {
   events     ShipmentEvent[]
   complaints Complaint[]
   reviews    Review[]
+  notes      OrderNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -225,6 +228,39 @@ model Order {
   @@index([customerId])
   @@index([status])
   @@index([createdAt])
+  @@index([shippingMethodId])
+}
+
+// Layanan pengiriman yang bisa dipilih pembeli saat checkout (tarif flat manual).
+model ShippingMethod {
+  id          String   @id @default(cuid())
+  code        String   @unique // mis. jne-reg, jnt-ez, ambil-sendiri
+  name        String // mis. "JNE REG"
+  courier     String // JNE / J&T / SiCepat / Anteraja / GoSend / Ambil Sendiri
+  service     String // REG / YES / EZ / BEST / Instan
+  description String?
+  flatCost    Decimal  @default(0) @db.Decimal(12, 2)
+  etaMinDays  Int?
+  etaMaxDays  Int?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+// Catatan internal admin untuk sebuah pesanan (tidak tampil ke pembeli).
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author    String   @default("admin")
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 enum PaymentStatus {
