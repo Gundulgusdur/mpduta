@@ -9,7 +9,9 @@ const truthy = (v?: string) =>
   ["1", "true", "ya", "yes", "y"].includes((v ?? "").trim().toLowerCase());
 
 const num = (v?: string): number | undefined => {
-  const n = Number((v ?? "").toString().trim().replace(/[^\d.-]/g, ""));
+  const s = (v ?? "").toString().trim().replace(/[^\d.-]/g, "");
+  if (!s) return undefined;
+  const n = Number(s);
   return Number.isFinite(n) ? n : undefined;
 };
 
@@ -31,12 +33,27 @@ export interface ImportSummary {
 type Row = Record<string, string>;
 
 function readRows(csv: string): { rows: Row[]; errors: ImportRowError[] } {
-  const parsed = Papa.parse<Row>(csv, { skipEmptyLines: "greedy" });
+  const parsed = Papa.parse<Row>(csv, {
+    header: true,
+    skipEmptyLines: "greedy",
+    transformHeader: (h) => h.replace(/^\uFEFF/, "").trim().toLowerCase(),
+  });
   const errors: ImportRowError[] = [];
-  const rows = parsed.data.map((raw, i) => {
+  // Laporkan baris dengan jumlah kolom tidak sesuai header (mis. koma berlebih).
+  for (const e of parsed.errors) {
+    if (e.code === "TooFewFields" || e.code === "TooManyFields") {
+      errors.push({
+        line: typeof e.row === "number" ? e.row + 2 : undefined,
+        message: `jumlah kolom tidak sesuai header (${e.code}) — periksa koma berlebih/kurang`,
+      });
+    }
+  }
+  const rows = parsed.data.map((raw) => {
     const row: Row = {};
-    for (const [k, v] of Object.entries(raw)) row[k.trim().toLowerCase()] = (v ?? "").trim();
-    if (!row.name && !row.sku) errors.push({ line: i + 2, message: "baris tanpa sku & name" });
+    for (const [k, v] of Object.entries(raw)) {
+      if (k.startsWith("__")) continue; // abaikan __parsed_extra
+      row[k.trim().toLowerCase()] = typeof v === "string" ? v.trim() : "";
+    }
     return row;
   });
   return { rows, errors };
@@ -138,15 +155,15 @@ export async function importCatalog(
       else created++;
 
       // varian, tier harga, gambar
-      let variantStockSum = 0;
       let hasVariants = false;
       const images: { productId: string; variantId?: string; url: string }[] = [];
 
       for (const row of group.rows) {
         if (row.variant_sku) {
           hasVariants = true;
-          const vStock = num(row.variant_stock) ?? 0;
-          variantStockSum += vStock;
+          // Baris lanjutan (tier harga) biasanya mengosongkan variant_stock —
+          // jangan timpa stok varian yang sudah diisi di baris lain.
+          const vStock = num(row.variant_stock);
           const variant = await prisma.productVariant.upsert({
             where: { sku: row.variant_sku },
             create: {
@@ -154,15 +171,17 @@ export async function importCatalog(
               externalRef: row.external_ref || null,
               productId: product.id,
               name: row.variant_name || row.variant_sku,
-              stock: vStock,
+              stock: vStock ?? 0,
               priceOverride: num(row.variant_price_override) ?? null,
             },
             update: {
               productId: product.id,
               name: row.variant_name || row.variant_sku,
-              stock: vStock,
-              priceOverride: num(row.variant_price_override) ?? null,
-              externalRef: row.external_ref || null,
+              ...(vStock !== undefined ? { stock: vStock } : {}),
+              ...(row.variant_price_override !== ""
+                ? { priceOverride: num(row.variant_price_override) ?? null }
+                : {}),
+              ...(row.external_ref ? { externalRef: row.external_ref } : {}),
             },
           });
           if (row.image_url) {
@@ -171,7 +190,6 @@ export async function importCatalog(
         } else {
           // baris level produk tanpa varian
           if (row.image_url) images.push({ productId: product.id, url: row.image_url });
-          variantStockSum = Math.max(variantStockSum, num(row.stock) ?? 0);
         }
 
         // tier harga (level produk atau varian)
@@ -199,14 +217,18 @@ export async function importCatalog(
         }
       }
 
-      // rollup stok produk
+      // rollup stok produk = total stok seluruh varian (atau stok produk jika tanpa varian)
+      let productStock = num(first.stock) ?? 0;
+      if (hasVariants) {
+        const agg = await prisma.productVariant.aggregate({
+          where: { productId: product.id },
+          _sum: { stock: true },
+        });
+        productStock = agg._sum.stock ?? 0;
+      }
       await prisma.product.update({
         where: { id: product.id },
-        data: {
-          stock: hasVariants
-            ? variantStockSum
-            : num(first.stock) ?? 0,
-        },
+        data: { stock: productStock },
       });
 
       // ganti gambar produk dengan yang ada di file impor (idempotent per impor)
