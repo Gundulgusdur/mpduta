@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
 /**
@@ -53,6 +54,9 @@ export function verifyAdminPassword(input: string): boolean {
 /** Sesi valid? (untuk halaman & API — tanpa redirect) */
 export async function isAdmin(): Promise<boolean> {
   try {
+    // Sesi membandingkan waktu sekarang vs kedaluwarsa token — harus dievaluasi
+    // per-request, bukan saat prerender (cacheComponents menuntut `await io()`).
+    await io();
     const store = await cookies();
     return verifySessionToken(store.get(ADMIN_COOKIE_NAME)?.value);
   } catch {
