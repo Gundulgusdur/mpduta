@@ -310,6 +310,62 @@ export default async function HomePage({ searchParams }: HomeProps) {
         </div>
       </section>
 
+      {/* Strip kepercayaan — pola konversi: jawab keraguan di atas lipatan */}
+      <section className="mt-3 grid grid-cols-2 gap-2 rounded-sm bg-white p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
+        {[
+          { icon: "🏭", title: "Produksi Sendiri", desc: "Kualitas & harga pabrik, tanpa perantara" },
+          { icon: "🛡️", title: "Garansi 3×24 Jam", desc: "Retur jika cacat cetak / salah kirim" },
+          { icon: "📉", title: "Makin Banyak Makin Murah", desc: "Tier harga grosir otomatis per jumlah" },
+          { icon: "🚚", title: "Kirim Se-Indonesia", desc: "Packing rapi, kirim via ekspedisi terpercaya" },
+        ].map((t) => (
+          <div key={t.title} className="flex items-start gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shopee-soft text-xl">
+              {t.icon}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold leading-snug text-neutral-800">{t.title}</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">{t.desc}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Cara pesan 3 langkah — hapus rasa takut "ribet" (pola Arka) */}
+      {!isFiltered ? (
+        <section className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+          <h2 className="text-sm font-bold text-neutral-800">Cara Pesan — 3 Langkah Saja</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                step: "1",
+                title: "Pilih Produk & Jumlah",
+                desc: "Harga per pcs turun otomatis sesuai jumlah — langsung terlihat di keranjang.",
+              },
+              {
+                step: "2",
+                title: "Isi Alamat & Bayar",
+                desc: "Bayar online (QRIS/VA/e-wallet) atau konfirmasi via WhatsApp. Batas bayar 24 jam.",
+              },
+              {
+                step: "3",
+                title: "Kirim Logo & Pantau",
+                desc: "Kirim file desain/logo ke admin via WA. Produksi jalan, pesanan bisa dilacak kapan saja.",
+              },
+            ].map((s) => (
+              <div key={s.step} className="relative flex gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-shopee text-sm font-black text-white">
+                  {s.step}
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-neutral-800">{s.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-500">{s.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Flash Sale */}
       {!isFiltered && !dbError && flashCards.length > 0 ? (
         <section id="flash-sale" className="mt-3 scroll-mt-28 rounded-sm bg-white p-3 sm:p-4">
@@ -443,6 +499,59 @@ export default async function HomePage({ searchParams }: HomeProps) {
           </div>
         )}
       </section>
+
+      {/* Testimoni — social proof dekat titik keputusan */}
+      {!isFiltered && !dbError ? (
+        <section className="mt-3 rounded-sm bg-white p-4 sm:p-5">
+          <h2 className="text-sm font-bold text-neutral-800">Apa Kata Pelanggan</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                quote:
+                  "Cup untuk katering sablon rapi & warnanya sesuai desain. Order berulang tiap bulan, tidak pernah zonk.",
+                name: "Bu Ratna",
+                role: "Katering & Frozen Food",
+              },
+              {
+                quote:
+                  "1.000 cup buat event selesai sebelum H-day. Admin fast respon di WhatsApp, revisi desain cepat.",
+                name: "Dinda",
+                role: "Event Organizer",
+              },
+              {
+                quote:
+                  "Harga grosirnya jujur, di web langsung kelihatan makin murah kalau jumlahnya banyak. Recommended buat kedai kopi.",
+                name: "Pak Hendra",
+                role: "Kafe & Coffee Shop",
+              },
+            ].map((t) => (
+              <figure
+                key={t.name}
+                className="flex flex-col rounded-sm border border-neutral-100 bg-neutral-50 p-4"
+              >
+                <div className="text-xs tracking-widest text-amber-400" aria-label="5 dari 5 bintang">
+                  ★★★★★
+                </div>
+                <blockquote className="mt-2 flex-1 text-xs leading-relaxed text-neutral-600">
+                  &ldquo;{t.quote}&rdquo;
+                </blockquote>
+                <figcaption className="mt-3 flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-shopee-light text-sm">
+                    🙂
+                  </span>
+                  <span>
+                    <span className="block text-xs font-bold text-neutral-800">{t.name}</span>
+                    <span className="block text-[11px] text-neutral-400">{t.role}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-neutral-400">
+            Pelanggan kami: kafe, katering, event organizer, UMKM &amp; kantor di berbagai kota.
+          </p>
+        </section>
+      ) : null}
     </main>
   );
 }
