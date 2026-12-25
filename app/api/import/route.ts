@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { importBundles, importCatalog } from "@/lib/import/catalog";
 
-export const runtime = "nodejs";
-
 /**
  * POST /api/import — dipanggil dari panel admin (components/admin/import-form).
  * Body JSON: { catalog?: string (isi CSV), bundles?: string, filename?: string }

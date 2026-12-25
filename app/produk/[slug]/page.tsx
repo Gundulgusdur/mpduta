@@ -2,13 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { BuyBox } from "@/components/product/buy-box";
+import { BuyBox, type BuyBoxData } from "@/components/product/buy-box";
 import { Badge } from "@/components/ui/badge";
 import { formatIDR } from "@/lib/format";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
+
+// PDP membaca DB per slug — blocking render.
+export const instant = false;
 
 async function getProduct(slug: string) {
   return prisma.product.findUnique({
@@ -70,6 +73,25 @@ export default async function ProdukPage({ params }: Props) {
   const minPrice = Math.min(...allPrices);
   const galleryImages = product.images.map((i) => i.url);
 
+  const buyBoxData: BuyBoxData = {
+    slug: product.slug,
+    name: product.name,
+    basePrice: Number(product.basePrice),
+    unitLabel: product.unitLabel ?? "pcs",
+    isPreOrder: product.isPreOrder,
+    leadTimeDays: product.leadTimeDays,
+    variants: product.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      name: v.name,
+      stock: v.stock,
+      priceOverride: v.priceOverride !== null ? Number(v.priceOverride) : null,
+    })),
+    tiers: productTiers,
+    variantTiers,
+    whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
+  };
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
       <nav className="text-xs text-neutral-400">
@@ -126,26 +148,7 @@ export default async function ProdukPage({ params }: Props) {
             </p>
           )}
 
-          <BuyBox
-            data={{
-              slug: product.slug,
-              name: product.name,
-              basePrice: Number(product.basePrice),
-              unitLabel: product.unitLabel ?? "pcs",
-              isPreOrder: product.isPreOrder,
-              leadTimeDays: product.leadTimeDays,
-              variants: product.variants.map((v) => ({
-                id: v.id,
-                sku: v.sku,
-                name: v.name,
-                stock: v.stock,
-                priceOverride: v.priceOverride !== null ? Number(v.priceOverride) : null,
-              })),
-              tiers: productTiers,
-              variantTiers,
-              whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
-            }}
-          />
+          <BuyBox {...buyBoxData} />
         </div>
       </div>
     </main>

@@ -4,6 +4,9 @@ import { formatIDR } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+// Route membaca DB saat render (katalog) — blocking render, bukan instant/PPR.
+export const instant = false;
+
 interface HomeProduct {
   id: string;
   name: string;

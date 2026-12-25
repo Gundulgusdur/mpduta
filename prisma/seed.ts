@@ -56,7 +56,7 @@ async function main() {
     create: { sku: "CUP-240-PUTIH", productId: cup240.id, name: "240ml Putih", stock: 500 },
     update: {},
   });
-  const hitam = await prisma.productVariant.upsert({
+  await prisma.productVariant.upsert({
     where: { sku: "CUP-240-HITAM" },
     create: { sku: "CUP-240-HITAM", productId: cup240.id, name: "240ml Hitam", stock: 300 },
     update: {},

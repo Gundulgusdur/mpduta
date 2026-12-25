@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+// Dashboard membaca agregat DB — blocking render.
+export const instant = false;
+
 export default async function AdminDashboard() {
   let stats = {
     products: 0,
@@ -82,7 +85,7 @@ export default async function AdminDashboard() {
                 )}
               </p>
               <p className="text-xs text-neutral-400">
-                Indikator "stok per [tanggal]" dipakai di situs — impor ulang bila stok ERP berubah.
+                Indikator &quot;stok per [tanggal]&quot; dipakai di situs — impor ulang bila stok ERP berubah.
               </p>
             </div>
           ) : (

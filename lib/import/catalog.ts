@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
 
@@ -13,7 +14,7 @@ const num = (v?: string): number | undefined => {
 };
 
 export interface ImportRowError {
-  line: number;
+  line?: number;
   sku?: string;
   message: string;
 }
@@ -231,7 +232,9 @@ export async function importCatalog(
       createdCount: created,
       updatedCount: updated,
       errorCount: errors.length,
-      errors: errors.length ? errors : undefined,
+      errors: (errors.length ? errors : undefined) as unknown as
+        | Prisma.InputJsonValue
+        | undefined,
     },
   });
 

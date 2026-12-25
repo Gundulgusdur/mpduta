@@ -9,6 +9,9 @@ interface Props {
   searchParams: Promise<{ p?: string; v?: string; qty?: string }>;
 }
 
+// Checkout membaca DB per searchParams — blocking render.
+export const instant = false;
+
 export default async function CheckoutPage({ searchParams }: Props) {
   const sp = await searchParams;
   const qty = Math.max(1, Number(sp.qty) || 1);

@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 
 const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Toko Brand";
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
@@ -34,7 +37,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-neutral-200 py-3 text-center text-xs text-neutral-400">
-        © {new Date().getFullYear()} {STORE_NAME}
+        © {COPYRIGHT_YEAR} {STORE_NAME}
       </div>
     </footer>
   );

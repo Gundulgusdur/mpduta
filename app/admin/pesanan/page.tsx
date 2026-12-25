@@ -11,6 +11,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+// Daftar pesanan membaca DB — blocking render.
+export const instant = false;
+
 export default async function AdminPesananPage() {
   let orders: {
     id: string;

@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const runtime = "nodejs";
-
 /**
  * GET /api/cron — dipicu Vercel Cron (lihat vercel.json, tiap jam).
  * 1. Batalkan pesanan PENDING_PAYMENT yang lewat batas 24 jam.

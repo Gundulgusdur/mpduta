@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const runtime = "nodejs";
-
 /**
  * POST /api/webhooks/midtrans — notifikasi status pembayaran.
  * Idempotent: hanya bereaksi jika status pembayaran/order berubah.

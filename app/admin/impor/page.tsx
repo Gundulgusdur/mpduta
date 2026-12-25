@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { ImportForm } from "@/components/admin/import-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+// Riwayat impor membaca DB — blocking render.
+export const instant = false;
+
 export default async function AdminImporPage() {
   let imports: {
     id: string;

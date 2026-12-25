@@ -4,6 +4,9 @@ import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+// Daftar pesanan membaca DB — blocking render.
+export const instant = false;
+
 const STATUS_BADGE: Record<string, "default" | "coral" | "warning" | "muted" | "outline"> = {
   PENDING_PAYMENT: "warning",
   AWAITING_DESIGN: "coral",
