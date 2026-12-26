@@ -15,6 +15,18 @@ import {
   type TestimonialItem,
   type TrustStripItem,
 } from "@/lib/home-sections";
+import {
+  DEFAULT_BOTTOM_NAV,
+  DEFAULT_COPYRIGHT,
+  DEFAULT_FOOTER_LAYANAN,
+  DEFAULT_FOOTER_PAYMENTS,
+  DEFAULT_FOOTER_TENTANG,
+  DEFAULT_NAV_LINKS,
+  parseBottomNav,
+  parseNavLinks,
+  type BottomNavItem,
+  type NavLink,
+} from "@/lib/nav";
 
 /**
  * Pengaturan toko tersimpan di tabel SiteSetting (key → JSON):
@@ -22,6 +34,7 @@ import {
  * - "profil"  : identitas & alamat toko (dipakai storefront, faktur, label)
  * - "beranda" : konten hero, section beranda, flash sale, strip keunggulan,
  *               cara pesan, testimoni
+ * - "tampilan" : navigasi header/bottom nav & isi footer
  * Semua parser bersifat defensif — nilai lama/rusak jatuh ke default.
  */
 
@@ -243,6 +256,50 @@ export function parseHomeContent(value: unknown): HomeContent {
   };
 }
 
+// ─── Tampilan situs "tampilan" ──────────────────────────────────────────────
+
+export interface SiteDisplay {
+  /** Nav horizontal di header (desktop). */
+  navLinks: NavLink[];
+  /** Bottom navigation (mobile). */
+  bottomNav: BottomNavItem[];
+  /** Link kolom "Layanan Pelanggan" di footer. */
+  footerLayanan: NavLink[];
+  /** Link/teks kolom "Tentang Kami" di footer (href kosong = teks biasa). */
+  footerTentang: NavLink[];
+  /** Chip metode pembayaran di footer. */
+  footerPayments: string[];
+  /** Teks copyright — mendukung token {tahun} & {toko}. */
+  copyright: string;
+}
+
+export function defaultSiteDisplay(): SiteDisplay {
+  return {
+    navLinks: DEFAULT_NAV_LINKS,
+    bottomNav: DEFAULT_BOTTOM_NAV,
+    footerLayanan: DEFAULT_FOOTER_LAYANAN,
+    footerTentang: DEFAULT_FOOTER_TENTANG,
+    footerPayments: DEFAULT_FOOTER_PAYMENTS,
+    copyright: DEFAULT_COPYRIGHT,
+  };
+}
+
+export function parseSiteDisplay(value: unknown): SiteDisplay {
+  const fb = defaultSiteDisplay();
+  const raw = isObj(value) ? value : {};
+  return {
+    navLinks: parseNavLinks(raw.navLinks, fb.navLinks),
+    bottomNav: parseBottomNav(raw.bottomNav, fb.bottomNav),
+    footerLayanan: parseNavLinks(raw.footerLayanan, fb.footerLayanan),
+    footerTentang: parseNavLinks(raw.footerTentang, fb.footerTentang, 8, true),
+    footerPayments: parseStringList(raw.footerPayments, fb.footerPayments, 12),
+    copyright:
+      typeof raw.copyright === "string" && raw.copyright.trim()
+        ? raw.copyright.trim()
+        : fb.copyright,
+  };
+}
+
 // ─── Loader (server) ────────────────────────────────────────────────────────
 
 export async function getStoreSettings(): Promise<StoreSettings> {
@@ -269,5 +326,14 @@ export async function getHomeContent(): Promise<HomeContent> {
     return parseHomeContent(row?.value);
   } catch {
     return defaultHomeContent();
+  }
+}
+
+export async function getSiteDisplay(): Promise<SiteDisplay> {
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: "tampilan" } });
+    return parseSiteDisplay(row?.value);
+  } catch {
+    return defaultSiteDisplay();
   }
 }

@@ -3,15 +3,15 @@ import { SiteFooter } from "@/components/site-footer";
 import { WaFloat } from "@/components/shop/wa-float";
 import { BottomNav } from "@/components/shop/bottom-nav";
 import { prisma } from "@/lib/prisma";
-import { getStoreProfile } from "@/lib/admin/settings";
+import { getSiteDisplay, getStoreProfile } from "@/lib/admin/settings";
 
 /**
  * Layout khusus storefront — tidak dipakai area /admin.
- * Membaca profil toko (nama, tagline, WA, deskripsi) + daftar kurir aktif
- * dari DB; fallback ke env bila DB belum siap.
+ * Membaca profil toko (nama, tagline, WA, deskripsi), daftar kurir aktif dari DB,
+ * serta pengaturan tampilan (nav & footer) dari SiteSetting "tampilan".
  */
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getStoreProfile();
+  const [profile, display] = await Promise.all([getStoreProfile(), getSiteDisplay()]);
 
   let couriers: string[] = [];
   try {
@@ -31,7 +31,13 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
   return (
     <>
-      <SiteHeader storeName={storeName} tagline={profile.tagline} whatsapp={whatsapp} logoUrl={profile.logoUrl} />
+      <SiteHeader
+        storeName={storeName}
+        tagline={profile.tagline}
+        whatsapp={whatsapp}
+        logoUrl={profile.logoUrl}
+        navLinks={display.navLinks}
+      />
       <div className="flex-1">{children}</div>
       <SiteFooter
         storeName={storeName}
@@ -39,11 +45,15 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         description={profile.description}
         whatsapp={whatsapp}
         couriers={couriers}
+        layanan={display.footerLayanan}
+        tentang={display.footerTentang}
+        payments={display.footerPayments}
+        copyright={display.copyright}
       />
       {/* Spacer mobile: ruang untuk bottom navigation agar footer tidak tertutup */}
       <div className="h-[72px] md:hidden" aria-hidden />
       <WaFloat whatsapp={whatsapp} />
-      <BottomNav />
+      <BottomNav items={display.bottomNav} />
     </>
   );
 }

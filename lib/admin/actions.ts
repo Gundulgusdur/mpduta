@@ -12,8 +12,10 @@ import {
   parseStoreSettings,
   parseStoreProfile,
   parseHomeContent,
+  parseSiteDisplay,
 } from "@/lib/admin/settings";
 import { parseObjectList, parseSections, parseStringList } from "@/lib/home-sections";
+import { parseBottomNav, parseNavLinks } from "@/lib/nav";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -652,6 +654,50 @@ export async function saveHomeContentAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/beranda");
   revalidatePath("/");
   redirect("/admin/beranda?pesan=Tampilan beranda tersimpan");
+}
+
+/** Tampilan situs (SiteSetting "tampilan") — nav header/bottom nav & footer. */
+export async function saveSiteDisplayAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const current = parseSiteDisplay(
+    (await prisma.siteSetting.findUnique({ where: { key: "tampilan" } }))?.value,
+  );
+
+  const json = (name: string, fallback: unknown): unknown => {
+    const raw = formData.get(name);
+    if (typeof raw !== "string" || !raw.trim()) return fallback;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  };
+
+  const content = {
+    navLinks: parseNavLinks(json("navLinks", current.navLinks), current.navLinks),
+    bottomNav: parseBottomNav(json("bottomNav", current.bottomNav), current.bottomNav),
+    footerLayanan: parseNavLinks(json("footerLayanan", current.footerLayanan), current.footerLayanan),
+    footerTentang: parseNavLinks(
+      json("footerTentang", current.footerTentang),
+      current.footerTentang,
+      8,
+      true,
+    ),
+    footerPayments: parseStringList(
+      json("footerPayments", current.footerPayments),
+      current.footerPayments,
+      12,
+    ),
+    copyright: String(formData.get("copyright") ?? "").trim() || current.copyright,
+  };
+  await prisma.siteSetting.upsert({
+    where: { key: "tampilan" },
+    create: { key: "tampilan", value: content as unknown as Prisma.InputJsonValue },
+    update: { value: content as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath("/admin/tampilan");
+  revalidatePath("/");
+  redirect("/admin/tampilan?pesan=Tampilan situs tersimpan");
 }
 
 // ─── Pengiriman (layanan kurir manual + alamat asal toko) ───────────────────

@@ -1,20 +1,14 @@
 import Link from "next/link";
 import { CartBadge } from "@/components/cart/cart-badge";
-
-// Nav strip horizontal — hanya desktop; mobile memakai bottom navigation.
-const NAV_LINKS = [
-  { href: "/#kategori", label: "Kategori" },
-  { href: "/#flash-sale", label: "Flash Sale" },
-  { href: "/#produk", label: "Semua Produk" },
-  { href: "/keranjang", label: "Keranjang" },
-  { href: "/pesanan", label: "Cek Pesanan" },
-];
+import { DEFAULT_NAV_LINKS, type NavLink } from "@/lib/nav";
 
 interface Props {
   storeName?: string;
   tagline?: string;
   whatsapp?: string;
   logoUrl?: string;
+  /** Nav horizontal desktop — diatur di /admin/tampilan. */
+  navLinks?: NavLink[];
 }
 
 export function SiteHeader({
@@ -22,6 +16,7 @@ export function SiteHeader({
   tagline = "Cup & Packaging Custom",
   whatsapp = process.env.NEXT_PUBLIC_WHATSAPP ?? "",
   logoUrl = "",
+  navLinks = DEFAULT_NAV_LINKS,
 }: Props) {
   const waDigits = whatsapp.replace(/\D/g, "");
 
@@ -87,9 +82,9 @@ export function SiteHeader({
       {/* Nav putih di bawah header — desktop saja */}
       <nav className="hidden border-t border-neutral-100 bg-white md:block">
         <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4">
-          {NAV_LINKS.map((l) => (
+          {navLinks.map((l, i) => (
             <Link
-              key={l.href}
+              key={`${l.href}-${i}`}
               href={l.href}
               className="whitespace-nowrap px-3 py-2.5 text-[13px] text-neutral-600 transition-colors hover:text-shopee"
             >

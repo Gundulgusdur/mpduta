@@ -52,6 +52,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/toko", label: "Profil Toko", icon: "store" },
       { href: "/admin/pengiriman", label: "Pengiriman", icon: "truck" },
       { href: "/admin/beranda", label: "Tampilan Beranda", icon: "home" },
+      { href: "/admin/tampilan", label: "Tampilan Website", icon: "layout" },
       { href: "/admin/laporan", label: "Laporan", icon: "report" },
     ],
   },

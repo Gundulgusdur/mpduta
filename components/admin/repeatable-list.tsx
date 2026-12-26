@@ -6,7 +6,9 @@ export interface RepeatField {
   key: string;
   label: string;
   placeholder?: string;
-  type?: "text" | "textarea";
+  type?: "text" | "textarea" | "select";
+  /** Wajib untuk type "select". */
+  options?: { value: string; label: string }[];
 }
 
 interface Props {
@@ -90,6 +92,19 @@ export function RepeatableList({
                     onChange={(e) => update(i, f.key, e.target.value)}
                     className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
                   />
+                ) : f.type === "select" ? (
+                  <select
+                    id={`${name}-${i}-${f.key}`}
+                    value={row[f.key] ?? ""}
+                    onChange={(e) => update(i, f.key, e.target.value)}
+                    className={inputCls}
+                  >
+                    {(f.options ?? []).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <input
                     id={`${name}-${i}-${f.key}`}

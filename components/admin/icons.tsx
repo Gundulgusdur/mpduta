@@ -14,6 +14,7 @@ export type AdminIconName =
   | "truck"
   | "store"
   | "home"
+  | "layout"
   | "report"
   | "settings"
   | "search"
@@ -119,6 +120,13 @@ const PATHS: Record<AdminIconName, ReactNode> = {
     </>
   ),
   home: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18" />
+      <path d="M9 21V9" />
+    </>
+  ),
+  layout: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M3 9h18" />
