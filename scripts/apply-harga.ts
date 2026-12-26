@@ -8,6 +8,10 @@
  * Aturan harga (bawaan) mengikuti kategori + ukuran (oz/ml) pada nama produk;
  * hasilkan CSV dulu, sunting bila perlu, baru terapkan. Idempotent: bisa dijalankan
  * berulang tanpa menduplikasi tier harga.
+ *
+ * Kolom CSV: base_price & is_active selalu diterapkan; stock kosong = stok tidak
+ * diubah; clear_tiers=1 = hapus tier; tier1..tier4 (min_qty+price) menggantikan
+ * seluruh tier bila terisi. Snapshot harga ERP: scripts/gen-harga-erp.ts.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
@@ -62,11 +66,11 @@ async function generate(): Promise<void> {
 interface HargaRow {
   sku: string;
   basePrice: number;
-  stock: number;
-  tier1Min: number | null;
-  tier1Price: number | null;
-  tier2Min: number | null;
-  tier2Price: number | null;
+  /** null = kolom kosong → stok produk tidak diubah. */
+  stock: number | null;
+  tiers: { minQty: number; pricePerUnit: number }[];
+  /** true = hapus semua tier (kolom clear_tiers = 1). */
+  clearTiers: boolean;
   isActive: boolean;
 }
 
@@ -89,21 +93,26 @@ function parseCsv(text: string): HargaRow[] {
     }
     cells.push(cur);
     const num = (i: number) => {
-      const raw = (cells[i] ?? "").trim();
+      const raw = i >= 0 ? (cells[i] ?? "").trim() : "";
       if (!raw) return null;
       const n = Number(raw);
       return Number.isFinite(n) ? n : null;
     };
     const sku = (cells[idx("sku")] ?? "").trim();
     if (!sku) continue;
+    const tiers: { minQty: number; pricePerUnit: number }[] = [];
+    for (let i = 1; i <= 4; i++) {
+      const minQty = num(idx(`tier${i}_min_qty`));
+      const pricePerUnit = num(idx(`tier${i}_price`));
+      if (minQty && pricePerUnit) tiers.push({ minQty, pricePerUnit });
+    }
+    tiers.sort((a, b) => a.minQty - b.minQty);
     rows.push({
       sku,
       basePrice: num(idx("base_price")) ?? 0,
-      stock: num(idx("stock")) ?? 0,
-      tier1Min: num(idx("tier1_min_qty")),
-      tier1Price: num(idx("tier1_price")),
-      tier2Min: num(idx("tier2_min_qty")),
-      tier2Price: num(idx("tier2_price")),
+      stock: num(idx("stock")),
+      tiers,
+      clearTiers: (cells[idx("clear_tiers")] ?? "").trim() === "1",
       isActive: (cells[idx("is_active")] ?? "1").trim() !== "0",
     });
   }
@@ -129,23 +138,21 @@ async function apply(csvPath: string): Promise<void> {
       where: { id: product.id },
       data: {
         basePrice: r.basePrice,
-        stock: r.stock,
         isActive: r.isActive,
+        // kolom stok kosong = pertahankan stok yang sudah ada
+        ...(r.stock !== null ? { stock: r.stock } : {}),
       },
     });
-    // Kolom tier kosong = pertahankan tier lama (mis. tier seed/ERP).
     updated += 1;
-    if (!r.tier1Price || !r.tier1Min) continue;
-    await prisma.priceTier.deleteMany({ where: { productId: product.id, variantId: null } });
-    const tiers: { minQty: number; pricePerUnit: number }[] = [
-      { minQty: r.tier1Min, pricePerUnit: r.tier1Price },
-    ];
-    if (r.tier2Price && r.tier2Min && r.tier2Min > r.tier1Min) {
-      tiers.push({ minQty: r.tier2Min, pricePerUnit: r.tier2Price });
+    // clear_tiers / kolom tier terisi → ganti seluruh tier grosir produk ini.
+    if (r.clearTiers || r.tiers.length) {
+      await prisma.priceTier.deleteMany({ where: { productId: product.id, variantId: null } });
     }
-    await prisma.priceTier.createMany({
-      data: tiers.map((t) => ({ productId: product.id, variantId: null, ...t })),
-    });
+    if (r.tiers.length) {
+      await prisma.priceTier.createMany({
+        data: r.tiers.map((t) => ({ productId: product.id, variantId: null, ...t })),
+      });
+    }
   }
 
   console.log(
