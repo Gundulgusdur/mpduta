@@ -13,6 +13,7 @@ import {
   parseStoreProfile,
   parseHomeContent,
 } from "@/lib/admin/settings";
+import { parseObjectList, parseSections, parseStringList } from "@/lib/home-sections";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -590,20 +591,58 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   redirect("/admin/toko?pesan=Profil toko tersimpan");
 }
 
-/** Konten beranda (SiteSetting "beranda") — hero & strip keunggulan. */
+/** Tampilan beranda (SiteSetting "beranda") — hero, section, flash sale, list konten. */
 export async function saveHomeContentAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
   const current = parseHomeContent(
     (await prisma.siteSetting.findUnique({ where: { key: "beranda" } }))?.value,
   );
-  const points = formData.getAll("trustPoint").map((p) => String(p).trim()).slice(0, 3);
+
+  // Field JSON dari komponen client (hidden input) — fallback ke nilai tersimpan.
+  const json = (name: string, fallback: unknown): unknown => {
+    const raw = formData.get(name);
+    if (typeof raw !== "string" || !raw.trim()) return fallback;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  };
+
+  const flashMaxRaw = String(formData.get("flashMax") ?? "").trim();
+  const flashMax = flashMaxRaw ? Number(flashMaxRaw) : Number.NaN;
   const content = {
     ...current,
     heroBadge: String(formData.get("heroBadge") ?? "").trim() || current.heroBadge,
     heroTitle: String(formData.get("heroTitle") ?? "").trim() || current.heroTitle,
     heroHighlight: String(formData.get("heroHighlight") ?? "").trim() || current.heroHighlight,
     heroSubtitle: String(formData.get("heroSubtitle") ?? "").trim() || current.heroSubtitle,
-    trustPoints: [0, 1, 2].map((i) => points[i] ?? current.trustPoints[i]),
+    trustPoints: parseStringList(json("trustPoints", current.trustPoints), current.trustPoints),
+    sections: parseSections(json("sections", current.sections)),
+    trustStrip: parseObjectList(json("trustStrip", current.trustStrip), current.trustStrip, [
+      "icon",
+      "title",
+      "desc",
+    ]),
+    steps: parseObjectList(json("steps", current.steps), current.steps, ["title", "desc"]),
+    testimonials: parseObjectList(
+      json("testimonials", current.testimonials),
+      current.testimonials,
+      ["quote", "name", "role"],
+    ),
+    flashSale: {
+      mode: formData.get("flashMode") === "manual" ? "manual" : "auto",
+      productIds: formData
+        .getAll("flashProducts")
+        .map((v) => String(v).trim())
+        .filter(Boolean),
+      maxItems:
+        Number.isFinite(flashMax) && flashMax > 0
+          ? Math.min(24, Math.round(flashMax))
+          : current.flashSale.maxItems,
+      badge: String(formData.get("flashBadge") ?? "").trim() || current.flashSale.badge,
+      endsAt: String(formData.get("flashEndsAt") ?? "").trim() || null,
+    },
   };
   await prisma.siteSetting.upsert({
     where: { key: "beranda" },
@@ -612,7 +651,7 @@ export async function saveHomeContentAction(formData: FormData): Promise<void> {
   });
   revalidatePath("/admin/beranda");
   revalidatePath("/");
-  redirect("/admin/beranda?pesan=Konten beranda tersimpan");
+  redirect("/admin/beranda?pesan=Tampilan beranda tersimpan");
 }
 
 // ─── Pengiriman (layanan kurir manual + alamat asal toko) ───────────────────

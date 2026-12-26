@@ -1,10 +1,27 @@
 import { prisma } from "@/lib/prisma";
+import {
+  DEFAULT_FLASH_SALE,
+  DEFAULT_HOME_SECTIONS,
+  DEFAULT_STEPS,
+  DEFAULT_TESTIMONIALS,
+  DEFAULT_TRUST_STRIP,
+  parseFlashSale,
+  parseObjectList,
+  parseSections,
+  parseStringList,
+  type FlashSaleSettings,
+  type HomeSection,
+  type StepItem,
+  type TestimonialItem,
+  type TrustStripItem,
+} from "@/lib/home-sections";
 
 /**
  * Pengaturan toko tersimpan di tabel SiteSetting (key → JSON):
  * - "toko"    : biaya penanganan, loyalitas, pengiriman, pembayaran
  * - "profil"  : identitas & alamat toko (dipakai storefront, faktur, label)
- * - "beranda" : konten hero beranda
+ * - "beranda" : konten hero, section beranda, flash sale, strip keunggulan,
+ *               cara pesan, testimoni
  * Semua parser bersifat defensif — nilai lama/rusak jatuh ke default.
  */
 
@@ -176,7 +193,17 @@ export interface HomeContent {
   heroTitle: string;
   heroHighlight: string;
   heroSubtitle: string;
+  /** Poin keunggulan kecil di bawah hero (maks. 6). */
   trustPoints: string[];
+  /** Visibilitas & urutan section beranda. */
+  sections: HomeSection[];
+  /** Strip keunggulan (ikon + judul + deskripsi, maks. 6). */
+  trustStrip: TrustStripItem[];
+  /** Langkah "Cara Pesan" (maks. 6). */
+  steps: StepItem[];
+  /** Testimoni pelanggan (maks. 6). */
+  testimonials: TestimonialItem[];
+  flashSale: FlashSaleSettings;
 }
 
 export function defaultHomeContent(): HomeContent {
@@ -191,21 +218,28 @@ export function defaultHomeContent(): HomeContent {
       "Tier harga transparan",
       "Pre-order dengan lead time jelas",
     ],
+    sections: DEFAULT_HOME_SECTIONS,
+    trustStrip: DEFAULT_TRUST_STRIP,
+    steps: DEFAULT_STEPS,
+    testimonials: DEFAULT_TESTIMONIALS,
+    flashSale: DEFAULT_FLASH_SALE,
   };
 }
 
 export function parseHomeContent(value: unknown): HomeContent {
   const fb = defaultHomeContent();
   const raw = isObj(value) ? value : {};
-  const points = Array.isArray(raw.trustPoints)
-    ? raw.trustPoints.filter((p): p is string => typeof p === "string").slice(0, 3)
-    : [];
   return {
     heroBadge: str(raw.heroBadge, fb.heroBadge),
     heroTitle: str(raw.heroTitle, fb.heroTitle),
     heroHighlight: str(raw.heroHighlight, fb.heroHighlight),
     heroSubtitle: str(raw.heroSubtitle, fb.heroSubtitle),
-    trustPoints: fb.trustPoints.map((d, i) => (points[i]?.trim() ? points[i] : d)),
+    trustPoints: parseStringList(raw.trustPoints, fb.trustPoints),
+    sections: parseSections(raw.sections),
+    trustStrip: parseObjectList(raw.trustStrip, fb.trustStrip, ["icon", "title", "desc"]),
+    steps: parseObjectList(raw.steps, fb.steps, ["title", "desc"]),
+    testimonials: parseObjectList(raw.testimonials, fb.testimonials, ["quote", "name", "role"]),
+    flashSale: parseFlashSale(raw.flashSale),
   };
 }
 
