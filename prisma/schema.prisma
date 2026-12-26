@@ -18,7 +18,11 @@ model Category {
   name      String
   slug      String    @unique
   products  Product[]
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
   createdAt DateTime  @default(now())
+
+  @@index([isActive, sortOrder])
 }
 
 model Product {
@@ -35,6 +39,10 @@ model Product {
   isPreOrder   Boolean   @default(false)
   leadTimeDays Int?
   isActive     Boolean   @default(true)
+  /** Tampil di grid beranda (katalog utama toko). */
+  showInHome   Boolean   @default(true)
+  /** Urutan tampil di beranda — kecil = lebih dulu. */
+  sortOrder    Int       @default(0)
   stock        Int       @default(0) // rollup stok semua varian (hasil impor)
   images       ProductImage[]
   variants     ProductVariant[]
@@ -47,6 +55,7 @@ model Product {
 
   @@index([categoryId])
   @@index([isActive])
+  @@index([showInHome, sortOrder])
 }
 
 model ProductVariant {

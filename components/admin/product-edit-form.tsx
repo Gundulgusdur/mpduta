@@ -41,6 +41,10 @@ export interface EditProduct {
   leadTimeDays: number | null;
   stock: number;
   isActive: boolean;
+  /** Tampil di grid beranda (katalog utama). */
+  showInHome: boolean;
+  /** Urutan tampil di beranda — kecil = lebih dulu. */
+  sortOrder: number;
   categoryId: string | null;
   variants: EditVariant[];
   tiers: EditTier[];
@@ -232,6 +236,22 @@ export function ProductEditForm({ product, categories, saved, uploadEnabled }: P
               className={inputCls}
             />
           </div>
+          <div>
+            <label className={labelCls} htmlFor="sortOrder">
+              Prioritas di beranda
+            </label>
+            <input
+              id="sortOrder"
+              name="sortOrder"
+              type="number"
+              min={0}
+              defaultValue={product.sortOrder}
+              className={inputCls}
+            />
+            <p className="mt-1 text-[11px] text-neutral-400">
+              Angka lebih besar tampil lebih dulu. 0 = default (paling belakang).
+            </p>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm text-neutral-700">
@@ -241,6 +261,10 @@ export function ProductEditForm({ product, categories, saved, uploadEnabled }: P
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" name="isActive" defaultChecked={product.isActive} className="h-4 w-4 accent-[#d9480f]" />
             Tampilkan di toko
+          </label>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input type="checkbox" name="showInHome" defaultChecked={product.showInHome} className="h-4 w-4 accent-[#d9480f]" />
+            Tampilkan di beranda
           </label>
         </div>
         <p className="mt-2 text-[11px] text-neutral-400">

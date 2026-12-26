@@ -36,7 +36,7 @@ type StatusKey = (typeof STATUSES)[number];
 const STOKS = ["semua", "aman", "menipis", "habis"] as const;
 type StokKey = (typeof STOKS)[number];
 
-const URUTAN = ["terbaru", "nama", "harga-asc", "harga-desc", "stok-asc"] as const;
+const URUTAN = ["terbaru", "beranda", "nama", "harga-asc", "harga-desc", "stok-asc"] as const;
 type UrutKey = (typeof URUTAN)[number];
 
 const GALAT: Record<string, string> = {
@@ -90,7 +90,9 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           ? { stock: { gt: 5 } }
           : {};
 
-  const orderBy: Prisma.ProductOrderByWithRelationInput =
+  const orderBy:
+    | Prisma.ProductOrderByWithRelationInput
+    | Prisma.ProductOrderByWithRelationInput[] =
     urut === "nama"
       ? { name: "asc" }
       : urut === "harga-asc"
@@ -99,7 +101,9 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           ? { basePrice: "desc" }
           : urut === "stok-asc"
             ? { stock: "asc" }
-            : { createdAt: "desc" };
+            : urut === "beranda"
+              ? [{ sortOrder: "desc" }, { createdAt: "desc" }]
+              : { createdAt: "desc" };
 
   let products: {
     id: string;
@@ -109,6 +113,8 @@ export default async function AdminProdukPage({ searchParams }: Props) {
     basePrice: unknown;
     stock: number;
     isActive: boolean;
+    showInHome: boolean;
+    sortOrder: number;
     isPreOrder: boolean;
     unitLabel: string | null;
     category: { name: string } | null;
@@ -134,6 +140,8 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           basePrice: true,
           stock: true,
           isActive: true,
+          showInHome: true,
+          sortOrder: true,
           isPreOrder: true,
           unitLabel: true,
           category: { select: { name: true } },
@@ -260,6 +268,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         </select>
         <select name="urut" defaultValue={urut} aria-label="Urutkan" className={selectCls}>
           <option value="terbaru">Terbaru</option>
+          <option value="beranda">Urutan beranda</option>
           <option value="nama">Nama A–Z</option>
           <option value="harga-asc">Harga terendah</option>
           <option value="harga-desc">Harga tertinggi</option>
@@ -350,6 +359,20 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                               <span className="block font-mono text-[11px] text-neutral-400">
                                 {p.sku}
                               </span>
+                              {p.isActive && (!p.showInHome || p.sortOrder > 0) ? (
+                                <span className="mt-0.5 flex flex-wrap gap-1">
+                                  {p.isActive && !p.showInHome ? (
+                                    <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">
+                                      Tidak di beranda
+                                    </span>
+                                  ) : null}
+                                  {p.sortOrder > 0 ? (
+                                    <span className="rounded-full bg-shopee-light px-1.5 py-0.5 text-[10px] font-medium text-shopee">
+                                      Urutan {p.sortOrder}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              ) : null}
                             </span>
                           </div>
                         </td>

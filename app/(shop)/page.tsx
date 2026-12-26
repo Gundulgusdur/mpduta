@@ -136,12 +136,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
   try {
     const [cats, prods, voucherRows, bundleRows, homeContent, profile] = await Promise.all([
       prisma.category.findMany({
+        where: { isActive: true },
         include: { _count: { select: { products: true } } },
-        orderBy: { name: "asc" },
+        orderBy: [{ sortOrder: "desc" }, { name: "asc" }],
       }),
       prisma.product.findMany({
         where: {
           isActive: true,
+          showInHome: true,
           ...(kategori ? { category: { slug: kategori } } : {}),
           ...(q
             ? {
@@ -160,7 +162,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
           priceTiers: { select: { minQty: true, pricePerUnit: true, variantId: true } },
           images: { take: 1, orderBy: { position: "asc" }, select: { url: true } },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ sortOrder: "desc" }, { createdAt: "desc" }],
         take: 24,
       }),
       prisma.voucher.findMany({

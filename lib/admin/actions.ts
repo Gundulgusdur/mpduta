@@ -136,6 +136,8 @@ export async function saveProductAction(formData: FormData): Promise<void> {
         leadTimeDays: numOrNull(formData.get("leadTimeDays")),
         stock: Math.max(0, numOrNull(formData.get("stock")) ?? product.stock),
         isActive: formData.get("isActive") === "on",
+        showInHome: formData.get("showInHome") === "on",
+        sortOrder: Math.max(0, Math.round(numOrNull(formData.get("sortOrder")) ?? product.sortOrder)),
       },
     });
   } catch {
@@ -384,6 +386,11 @@ export async function bulkProductAction(formData: FormData): Promise<void> {
       where: { id: { in: ids } },
       data: { isActive: aksi === "aktifkan" },
     });
+  } else if (aksi === "home-on" || aksi === "home-off") {
+    await prisma.product.updateMany({
+      where: { id: { in: ids } },
+      data: { showInHome: aksi === "home-on" },
+    });
   } else if (aksi === "kategori") {
     const categoryId = String(formData.get("bulkCategoryId") ?? "").trim() || null;
     await prisma.product.updateMany({
@@ -443,8 +450,10 @@ export async function renameCategoryAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!id || !name) redirect("/admin/kategori?galat=nama");
+  const isActive = formData.get("isActive") === "on";
+  const sortOrder = Math.max(0, Math.round(numOrNull(formData.get("sortOrder")) ?? 0));
   try {
-    await prisma.category.update({ where: { id }, data: { name } });
+    await prisma.category.update({ where: { id }, data: { name, isActive, sortOrder } });
   } catch {
     redirect("/admin/kategori?galat=simpan");
   }

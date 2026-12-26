@@ -8,6 +8,7 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
+import { cn } from "@/lib/utils";
 
 // Daftar kategori membaca DB — blocking render.
 export const instant = false;
@@ -29,14 +30,23 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
     id: string;
     name: string;
     slug: string;
+    isActive: boolean;
+    sortOrder: number;
     _count: { products: number };
   }[] = [];
   let dbError = false;
 
   try {
     categories = await prisma.category.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, slug: true, _count: { select: { products: true } } },
+      orderBy: [{ sortOrder: "desc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        isActive: true,
+        sortOrder: true,
+        _count: { select: { products: true } },
+      },
     });
   } catch {
     dbError = true;
@@ -67,7 +77,9 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
               <span className="font-normal text-neutral-400">({categories.length})</span>
             </h2>
             <p className="text-xs text-neutral-400">
-              Ubah nama langsung di kolom lalu klik Simpan. Slug URL tidak berubah.
+              Ubah nama langsung di kolom lalu klik Simpan. Slug URL tidak berubah. Kolom{" "}
+              <strong>Tampil</strong> &amp; <strong>prioritas</strong> mengatur kategori yang muncul
+              di beranda (angka besar tampil lebih dulu).
             </p>
           </div>
 
@@ -82,7 +94,13 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
           ) : (
             <ul className="divide-y divide-neutral-100">
               {categories.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                <li
+                  key={c.id}
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 px-4 py-2.5",
+                    !c.isActive && "opacity-55",
+                  )}
+                >
                   <form action={renameCategoryAction} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={c.id} />
                     <input
@@ -95,6 +113,27 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
                     <span className="hidden font-mono text-[11px] text-neutral-400 md:inline">
                       /{c.slug}
                     </span>
+                    <label
+                      className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-500"
+                      title="Tampilkan kategori ini di beranda"
+                    >
+                      <input
+                        type="checkbox"
+                        name="isActive"
+                        defaultChecked={c.isActive}
+                        className="h-3.5 w-3.5 accent-[#d9480f]"
+                      />
+                      Tampil
+                    </label>
+                    <input
+                      type="number"
+                      name="sortOrder"
+                      min={0}
+                      defaultValue={c.sortOrder}
+                      aria-label={`Prioritas kategori ${c.name}`}
+                      title="Prioritas tampil di beranda — angka besar lebih dulu"
+                      className="h-8 w-16 rounded-lg border border-neutral-200 bg-white px-2 text-xs text-neutral-700 outline-none focus:border-shopee"
+                    />
                     <SubmitButton size="sm" variant="outline" pendingText="…">
                       Simpan
                     </SubmitButton>

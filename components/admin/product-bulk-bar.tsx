@@ -47,6 +47,8 @@ export function ProductBulkBar({ categories, back }: Props) {
       >
         <option value="aktifkan">Tampilkan di toko</option>
         <option value="nonaktifkan">Sembunyikan dari toko</option>
+        <option value="home-on">Tampilkan di beranda</option>
+        <option value="home-off">Sembunyikan dari beranda</option>
         <option value="kategori">Pindah kategori…</option>
         <option value="harga">Sesuaikan harga dasar (%)</option>
       </select>

@@ -55,6 +55,8 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
         leadTimeDays: row.leadTimeDays,
         stock: row.stock,
         isActive: row.isActive,
+        showInHome: row.showInHome,
+        sortOrder: row.sortOrder,
         categoryId: row.categoryId,
         variants: row.variants.map((v) => ({
           id: v.id,
