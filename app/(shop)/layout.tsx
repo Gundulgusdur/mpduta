@@ -43,7 +43,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         storeName={storeName}
         tagline={profile.tagline}
         description={profile.description}
+        logoUrl={profile.logoUrl}
         whatsapp={whatsapp}
+        address={profile.address}
+        hours={profile.hours}
+        mapsUrl={profile.mapsUrl}
         couriers={couriers}
         layanan={display.footerLayanan}
         tentang={display.footerTentang}

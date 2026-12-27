@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin/settings";
 import { parseObjectList, parseSections, parseStringList } from "@/lib/home-sections";
 import { parseBottomNav, parseNavLinks } from "@/lib/nav";
+import { normalizeMapsEmbed, normalizeMapsLink } from "@/lib/maps";
 import {
   ADMIN_COOKIE_NAME,
   checkLoginRateLimit,
@@ -579,17 +580,80 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   const current = parseStoreProfile(
     (await prisma.siteSetting.findUnique({ where: { key: "profil" } }))?.value,
   );
+  // Logo: file upload (Vercel Blob) menang atas URL; kosong = pertahankan logo sekarang.
+  const rawLogoUrl = String(formData.get("logoUrl") ?? "").trim();
+  let logoUrl =
+    rawLogoUrl && (/^https?:\/\//i.test(rawLogoUrl) || rawLogoUrl.startsWith("/"))
+      ? rawLogoUrl
+      : current.logoUrl;
+  const logoFile = formData.get("logoFile");
+  if (logoFile instanceof File && logoFile.size > 0) {
+    if (logoFile.size > 2 * 1024 * 1024 || !logoFile.type.startsWith("image/")) {
+      redirect("/admin/toko?galat=logo");
+    }
+    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    if (!token) redirect("/admin/toko?galat=blob");
+    try {
+      const ext =
+        (logoFile.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+      const blob = await put(`toko/logo-${Date.now()}.${ext}`, logoFile, {
+        access: "public",
+        token,
+        addRandomSuffix: true,
+      });
+      logoUrl = blob.url;
+    } catch {
+      redirect("/admin/toko?galat=upload");
+    }
+  }
+  if (!logoUrl) logoUrl = "/logo.png";
+
+  // Alamat asal toko — hanya field yang dikirim form (form lain tidak menyentuh alamat).
+  const addr = (key: keyof typeof current.address, digits = false): string => {
+    if (!formData.has(key)) return current.address[key];
+    const value = String(formData.get(key) ?? "").trim();
+    return digits ? value.replace(/\D/g, "") : value;
+  };
+  const address = {
+    pic: addr("pic"),
+    phone: addr("phone", true),
+    line1: addr("line1"),
+    district: addr("district"),
+    city: addr("city"),
+    province: addr("province"),
+    postalCode: addr("postalCode"),
+  };
+
+  // Lokasi / Google Maps.
+  const rawMapsUrl = formData.has("mapsUrl")
+    ? String(formData.get("mapsUrl") ?? "").trim()
+    : current.mapsUrl;
+  const rawMapsEmbed = formData.has("mapsEmbedUrl")
+    ? String(formData.get("mapsEmbedUrl") ?? "").trim()
+    : current.mapsEmbedUrl;
+  let mapsUrl = rawMapsUrl && !/<iframe/i.test(rawMapsUrl) ? normalizeMapsLink(rawMapsUrl) : "";
+  let mapsEmbedUrl = normalizeMapsEmbed(rawMapsEmbed);
+  if (!mapsEmbedUrl && rawMapsUrl && (/<iframe/i.test(rawMapsUrl) || /\/maps\/embed/i.test(rawMapsUrl))) {
+    mapsEmbedUrl = normalizeMapsEmbed(rawMapsUrl);
+  }
+  if (rawMapsUrl && !mapsUrl && !mapsEmbedUrl) redirect("/admin/toko?galat=maps");
+  if (rawMapsEmbed && !mapsEmbedUrl) redirect("/admin/toko?galat=embed");
+  if (mapsUrl && /\/maps\/embed/i.test(mapsUrl)) mapsUrl = "";
+
   const profile = {
     ...current,
     name: String(formData.get("name") ?? "").trim() || current.name,
     tagline: String(formData.get("tagline") ?? "").trim(),
     description: String(formData.get("description") ?? "").trim(),
-    logoUrl: String(formData.get("logoUrl") ?? "").trim(),
+    logoUrl,
     whatsapp: String(formData.get("whatsapp") ?? "").replace(/\D/g, ""),
     instagram: String(formData.get("instagram") ?? "").trim().replace(/^@/, ""),
     hours: String(formData.get("hours") ?? "").trim(),
     bankName: String(formData.get("bankName") ?? "").trim() || current.bankName,
     bankAccount: String(formData.get("bankAccount") ?? "").replace(/\D/g, ""),
+    address,
+    mapsUrl,
+    mapsEmbedUrl,
   };
   await prisma.siteSetting.upsert({
     where: { key: "profil" },

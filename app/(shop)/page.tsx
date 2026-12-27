@@ -3,7 +3,13 @@ import { Fragment, type ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, waLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getHomeContent, getStoreProfile, defaultHomeContent } from "@/lib/admin/settings";
+import {
+  getHomeContent,
+  getStoreProfile,
+  defaultHomeContent,
+  defaultProfile,
+} from "@/lib/admin/settings";
+import { storeAddressLines } from "@/lib/maps";
 import type { HomeSectionKey } from "@/lib/home-sections";
 import { ProductCard, type ProductCardData } from "@/components/product/product-card";
 import { FlashSaleCountdown } from "@/components/product/flash-sale-countdown";
@@ -138,11 +144,12 @@ export default async function HomePage({ searchParams }: HomeProps) {
   let vouchers: HomeVoucher[] = [];
   let bundles: HomeBundle[] = [];
   let home = defaultHomeContent();
+  let profile = defaultProfile();
   let whatsapp = ENV_WHATSAPP;
   let dbError = false;
 
   try {
-    const [cats, prods, voucherRows, bundleRows, homeContent, profile] = await Promise.all([
+    const [cats, prods, voucherRows, bundleRows, homeContent, storeProfile] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
         include: { _count: { select: { products: true } } },
@@ -192,7 +199,8 @@ export default async function HomePage({ searchParams }: HomeProps) {
     vouchers = voucherRows as unknown as HomeVoucher[];
     bundles = bundleRows as unknown as HomeBundle[];
     home = homeContent;
-    whatsapp = profile.whatsapp || ENV_WHATSAPP;
+    profile = storeProfile;
+    whatsapp = storeProfile.whatsapp || ENV_WHATSAPP;
   } catch {
     dbError = true;
   }
@@ -232,6 +240,9 @@ export default async function HomePage({ searchParams }: HomeProps) {
     }
   }
 
+  const addressLines = storeAddressLines(profile.address);
+  const hasLocation = addressLines.length > 0 || Boolean(profile.mapsUrl || profile.mapsEmbedUrl);
+
   /** Section tampil bila diaktifkan admin DAN punya konten. */
   const isVisible = (key: HomeSectionKey): boolean => {
     const section = home.sections.find((s) => s.key === key);
@@ -247,6 +258,8 @@ export default async function HomePage({ searchParams }: HomeProps) {
         return categories.length > 0;
       case "testimoni":
         return !isFiltered && home.testimonials.length > 0;
+      case "lokasi":
+        return !isFiltered && hasLocation;
       default:
         return true; // hero & grid produk selalu tampil
     }
@@ -583,6 +596,50 @@ export default async function HomePage({ searchParams }: HomeProps) {
     </section>
   );
 
+  const lokasiNode: ReactNode = (
+    <section className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-neutral-800">Lokasi Toko</h2>
+          {addressLines.length > 0 ? (
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+              {addressLines.map((line, i) => (
+                <span key={i} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          ) : null}
+          {profile.hours ? (
+            <p className="mt-2 text-xs text-neutral-400">{profile.hours}</p>
+          ) : null}
+          {profile.mapsUrl ? (
+            <a
+              href={profile.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+            >
+              Buka di Google Maps ↗
+            </a>
+          ) : null}
+        </div>
+        {profile.mapsEmbedUrl ? (
+          <div className="overflow-hidden rounded-xl border border-neutral-200">
+            <iframe
+              src={profile.mapsEmbedUrl}
+              title={`Lokasi ${profile.name}`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+              className="h-56 w-full border-0"
+            />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+
   const sectionNodes: Record<HomeSectionKey, ReactNode> = {
     hero: heroNode,
     trustStrip: trustStripNode,
@@ -591,6 +648,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
     kategori: kategoriNode,
     produk: produkNode,
     testimoni: testimoniNode,
+    lokasi: lokasiNode,
   };
 
   return (

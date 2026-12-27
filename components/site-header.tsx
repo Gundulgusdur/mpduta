@@ -15,7 +15,7 @@ export function SiteHeader({
   storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup",
   tagline = "Cup & Packaging Custom",
   whatsapp = process.env.NEXT_PUBLIC_WHATSAPP ?? "",
-  logoUrl = "",
+  logoUrl = "/logo.png",
   navLinks = DEFAULT_NAV_LINKS,
 }: Props) {
   const waDigits = whatsapp.replace(/\D/g, "");
@@ -29,7 +29,7 @@ export function SiteHeader({
             <img
               src={logoUrl}
               alt=""
-              className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 object-cover"
+              className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 bg-ink object-cover"
             />
           ) : (
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-shopee text-lg font-black leading-none text-white shadow-sm">

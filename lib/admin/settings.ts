@@ -27,6 +27,7 @@ import {
   type BottomNavItem,
   type NavLink,
 } from "@/lib/nav";
+import { normalizeMapsEmbed, normalizeMapsLink } from "@/lib/maps";
 
 /**
  * Pengaturan toko tersimpan di tabel SiteSetting (key → JSON):
@@ -145,6 +146,10 @@ export interface StoreProfile {
   bankName: string;
   bankAccount: string;
   address: StoreAddress;
+  /** Link Google Maps toko (tombol "Buka di Google Maps"). */
+  mapsUrl: string;
+  /** URL sematan Google Maps untuk peta di beranda. */
+  mapsEmbedUrl: string;
 }
 
 export function defaultProfile(): StoreProfile {
@@ -153,7 +158,7 @@ export function defaultProfile(): StoreProfile {
     tagline: "CUP & PACKAGING CUSTOM",
     description:
       "Sablon cup plastik & packaging custom — harga grosir transparan, desain disepakati via WhatsApp setelah pesanan masuk.",
-    logoUrl: "",
+    logoUrl: "/logo.png",
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "",
     instagram: "",
     hours: "Senin–Sabtu · 08.00–17.00 WIB",
@@ -168,6 +173,8 @@ export function defaultProfile(): StoreProfile {
       province: "",
       postalCode: "",
     },
+    mapsUrl: "",
+    mapsEmbedUrl: "",
   };
 }
 
@@ -181,7 +188,7 @@ export function parseStoreProfile(value: unknown): StoreProfile {
     name: str(raw.name, "").trim() || fb.name,
     tagline: str(raw.tagline, fb.tagline),
     description: str(raw.description, fb.description),
-    logoUrl: str(raw.logoUrl, ""),
+    logoUrl: str(raw.logoUrl, "").trim() || fb.logoUrl,
     whatsapp: str(raw.whatsapp, fb.whatsapp),
     instagram: str(raw.instagram, ""),
     hours: str(raw.hours, fb.hours),
@@ -196,6 +203,8 @@ export function parseStoreProfile(value: unknown): StoreProfile {
       province: str(addr.province, ""),
       postalCode: str(addr.postalCode, ""),
     },
+    mapsUrl: normalizeMapsLink(str(raw.mapsUrl, "")),
+    mapsEmbedUrl: normalizeMapsEmbed(str(raw.mapsEmbedUrl, "")),
   };
 }
 

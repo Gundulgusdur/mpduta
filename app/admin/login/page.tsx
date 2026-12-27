@@ -19,9 +19,12 @@ export default async function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-neutral-100 px-4">
       <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-shopee text-base font-black text-white">
-            D
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Logo Duta Sablon Cup"
+            className="h-9 w-9 shrink-0 rounded-xl border border-neutral-200 bg-ink object-cover"
+          />
           <div className="leading-tight">
             <h1 className="text-base font-bold text-neutral-900">Admin Toko</h1>
             <p className="text-[11px] uppercase tracking-wider text-neutral-400">

@@ -7,13 +7,19 @@ import {
   renderCopyright,
   type NavLink,
 } from "@/lib/nav";
+import { storeAddressLines, type AddressLike } from "@/lib/maps";
 
 interface Props {
   storeName?: string;
   tagline?: string;
   description?: string;
+  logoUrl?: string;
   whatsapp?: string;
   couriers?: string[];
+  /** Alamat toko & lokasi Google Maps (dari Profil Toko). */
+  address?: AddressLike;
+  hours?: string;
+  mapsUrl?: string;
   /** Kolom "Layanan Pelanggan" — diatur di /admin/tampilan. */
   layanan?: NavLink[];
   /** Kolom "Tentang Kami"; href kosong = teks biasa. */
@@ -28,29 +34,72 @@ export function SiteFooter({
   storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup",
   tagline = "Cup & Packaging Custom",
   description = "Sablon cup plastik & packaging custom — produksi dalam negeri, harga grosir transparan.",
+  logoUrl = "/logo.png",
   whatsapp = process.env.NEXT_PUBLIC_WHATSAPP ?? "",
   couriers = ["JNE", "J&T", "SiCepat", "AnterAja", "RajaOngkir"],
+  address,
+  hours = "",
+  mapsUrl = "",
   layanan = DEFAULT_FOOTER_LAYANAN,
   tentang = DEFAULT_FOOTER_TENTANG,
   payments = DEFAULT_FOOTER_PAYMENTS,
   copyright = DEFAULT_COPYRIGHT,
 }: Props) {
   const waDigits = whatsapp.replace(/\D/g, "");
+  const addressLines = storeAddressLines(address);
+  const hasLocation = addressLines.length > 0 || Boolean(mapsUrl);
 
   return (
     <footer className="mt-8 border-t border-neutral-200 bg-white">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-1">
           <p className="flex items-center gap-2 font-bold text-neutral-900">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-shopee text-sm font-black text-white">
-              {storeName.trim().charAt(0).toUpperCase() || "B"}
-            </span>
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt=""
+                className="h-7 w-7 shrink-0 rounded-lg border border-neutral-200 bg-ink object-cover"
+              />
+            ) : (
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-shopee text-sm font-black text-white">
+                {storeName.trim().charAt(0).toUpperCase() || "B"}
+              </span>
+            )}
             {storeName}
           </p>
           <p className="mt-1 text-[10px] font-medium uppercase tracking-widest text-neutral-400">
             {tagline}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-neutral-500">{description}</p>
+
+          {hasLocation ? (
+            <div className="mt-3 space-y-1 text-xs leading-relaxed text-neutral-500">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-800">
+                Lokasi Toko
+              </p>
+              {addressLines.length > 0 ? (
+                <p>
+                  {addressLines.map((line, i) => (
+                    <span key={i} className="block">
+                      {line}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+              {hours ? <p className="text-neutral-400">{hours}</p> : null}
+              {mapsUrl ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-shopee hover:underline"
+                >
+                  Lihat di Google Maps ↗
+                </a>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {layanan.length > 0 ? (

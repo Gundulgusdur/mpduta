@@ -94,9 +94,12 @@ function SidebarContent({
     <>
       <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-neutral-200 px-4">
         <Link href="/admin" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-shopee text-sm font-black leading-none text-white">
-            {storeName.trim().charAt(0).toUpperCase() || "D"}
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt=""
+            className="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-ink object-cover"
+          />
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-sm font-bold tracking-tight text-neutral-900">
               {storeName}

@@ -14,7 +14,8 @@ export type HomeSectionKey =
   | "flashSale"
   | "kategori"
   | "produk"
-  | "testimoni";
+  | "testimoni"
+  | "lokasi";
 
 export interface HomeSection {
   key: HomeSectionKey;
@@ -29,6 +30,7 @@ export const SECTION_KEYS: HomeSectionKey[] = [
   "kategori",
   "produk",
   "testimoni",
+  "lokasi",
 ];
 
 export const SECTION_LABELS: Record<HomeSectionKey, string> = {
@@ -39,6 +41,7 @@ export const SECTION_LABELS: Record<HomeSectionKey, string> = {
   kategori: "Kategori Pilihan",
   produk: "Grid Produk",
   testimoni: "Testimoni Pelanggan",
+  lokasi: "Lokasi Toko (Google Maps)",
 };
 
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = SECTION_KEYS.map((key) => ({
