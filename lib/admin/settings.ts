@@ -180,6 +180,21 @@ export function defaultProfile(): StoreProfile {
 
 const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
 
+/** URL logo valid untuk <img>: path lokal atau http(s), bukan link "view" Google Drive. */
+export function usableLogoUrl(value: string): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  if (raw.startsWith("/")) return raw;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    if (u.hostname.toLowerCase() === "drive.google.com") return "";
+    return raw;
+  } catch {
+    return "";
+  }
+}
+
 export function parseStoreProfile(value: unknown): StoreProfile {
   const fb = defaultProfile();
   const raw = isObj(value) ? value : {};
@@ -188,7 +203,7 @@ export function parseStoreProfile(value: unknown): StoreProfile {
     name: str(raw.name, "").trim() || fb.name,
     tagline: str(raw.tagline, fb.tagline),
     description: str(raw.description, fb.description),
-    logoUrl: str(raw.logoUrl, "").trim() || fb.logoUrl,
+    logoUrl: usableLogoUrl(str(raw.logoUrl, "")) || fb.logoUrl,
     whatsapp: str(raw.whatsapp, fb.whatsapp),
     instagram: str(raw.instagram, ""),
     hours: str(raw.hours, fb.hours),

@@ -13,6 +13,7 @@ import {
   parseStoreProfile,
   parseHomeContent,
   parseSiteDisplay,
+  usableLogoUrl,
 } from "@/lib/admin/settings";
 import { parseObjectList, parseSections, parseStringList } from "@/lib/home-sections";
 import { parseBottomNav, parseNavLinks } from "@/lib/nav";
@@ -582,10 +583,7 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   );
   // Logo: file upload (Vercel Blob) menang atas URL; kosong = pertahankan logo sekarang.
   const rawLogoUrl = String(formData.get("logoUrl") ?? "").trim();
-  let logoUrl =
-    rawLogoUrl && (/^https?:\/\//i.test(rawLogoUrl) || rawLogoUrl.startsWith("/"))
-      ? rawLogoUrl
-      : current.logoUrl;
+  let logoUrl = usableLogoUrl(rawLogoUrl) || current.logoUrl;
   const logoFile = formData.get("logoFile");
   if (logoFile instanceof File && logoFile.size > 0) {
     if (logoFile.size > 2 * 1024 * 1024 || !logoFile.type.startsWith("image/")) {
