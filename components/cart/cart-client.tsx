@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { formatIDR } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   cartCount,
   cartSubtotal,
@@ -14,6 +15,70 @@ import {
 
 function itemKey(i: { slug: string; variantId: string | null }): string {
   return `${i.slug}::${i.variantId ?? ""}`;
+}
+
+/**
+ * Kotak jumlah: tombol −/+ plus input yang bisa diketik langsung.
+ * Draft disimpan saat fokus supaya angka lama tidak menghalangi saat mengetik
+ * (mis. mengubah "82" menjadi "500"); saat blur kembali ke nilai keranjang.
+ */
+function QtyStepper({
+  qty,
+  onChange,
+  compact = false,
+}: {
+  qty: number;
+  onChange: (n: number) => void;
+  compact?: boolean;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const btnCls = cn(
+    "flex h-full w-7 items-center justify-center text-neutral-600 transition-colors",
+    compact ? "active:bg-shopee-light" : "hover:bg-shopee-light hover:text-shopee",
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex items-center overflow-hidden rounded-xl border border-neutral-300",
+        compact ? "h-7" : "h-8",
+      )}
+    >
+      <button
+        type="button"
+        aria-label="Kurangi jumlah"
+        onClick={() => onChange(Math.max(1, qty - 1))}
+        className={btnCls}
+      >
+        −
+      </button>
+      <input
+        value={draft ?? String(qty)}
+        inputMode="numeric"
+        aria-label="Jumlah"
+        onFocus={() => setDraft(String(qty))}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+          setDraft(digits);
+          onChange(Math.max(1, Number(digits) || 1));
+        }}
+        className={cn(
+          "h-full border-x border-neutral-300 text-center text-sm outline-none focus:border-shopee",
+          compact ? "w-10" : "w-12",
+        )}
+      />
+      <button
+        type="button"
+        aria-label="Tambah jumlah"
+        onClick={() => onChange(qty + 1)}
+        className={btnCls}
+      >
+        +
+      </button>
+    </div>
+  );
 }
 
 export function CartClient() {
@@ -100,37 +165,10 @@ export function CartClient() {
                   </div>
 
                   <div className="flex justify-center">
-                    <div className="flex h-8 items-center overflow-hidden rounded-xl border border-neutral-300">
-                      <button
-                        type="button"
-                        aria-label="Kurangi jumlah"
-                        onClick={() => updateCartQty(item.slug, item.variantId, Math.max(1, item.qty - 1))}
-                        className="flex h-full w-7 items-center justify-center text-neutral-600 hover:bg-shopee-light hover:text-shopee"
-                      >
-                        −
-                      </button>
-                      <input
-                        value={item.qty}
-                        aria-label="Jumlah"
-                        onChange={(e) =>
-                          updateCartQty(
-                            item.slug,
-                            item.variantId,
-                            Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1),
-                          )
-                        }
-                        className="h-full w-10 border-x border-neutral-300 text-center text-sm outline-none focus:border-shopee"
-                        inputMode="numeric"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Tambah jumlah"
-                        onClick={() => updateCartQty(item.slug, item.variantId, item.qty + 1)}
-                        className="flex h-full w-7 items-center justify-center text-neutral-600 hover:bg-shopee-light hover:text-shopee"
-                      >
-                        +
-                      </button>
-                    </div>
+                    <QtyStepper
+                      qty={item.qty}
+                      onChange={(n) => updateCartQty(item.slug, item.variantId, n)}
+                    />
                   </div>
 
                   <div className="text-center text-sm font-semibold text-shopee">
@@ -195,27 +233,11 @@ export function CartClient() {
                     </div>
                   </div>
                   <div className="mt-2 flex items-center justify-between pl-6">
-                    <div className="flex h-7 items-center overflow-hidden rounded-xl border border-neutral-300">
-                      <button
-                        type="button"
-                        aria-label="Kurangi jumlah"
-                        onClick={() => updateCartQty(item.slug, item.variantId, Math.max(1, item.qty - 1))}
-                        className="flex h-full w-7 items-center justify-center text-neutral-600"
-                      >
-                        −
-                      </button>
-                      <span className="flex h-full w-9 items-center justify-center border-x border-neutral-300 text-sm">
-                        {item.qty}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Tambah jumlah"
-                        onClick={() => updateCartQty(item.slug, item.variantId, item.qty + 1)}
-                        className="flex h-full w-7 items-center justify-center text-neutral-600"
-                      >
-                        +
-                      </button>
-                    </div>
+                    <QtyStepper
+                      compact
+                      qty={item.qty}
+                      onChange={(n) => updateCartQty(item.slug, item.variantId, n)}
+                    />
                     <span className="text-sm font-semibold text-shopee">
                       {formatIDR(unit * item.qty)}
                     </span>
