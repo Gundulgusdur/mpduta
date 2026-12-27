@@ -21,6 +21,10 @@ async function getProduct(slug: string) {
       priceTiers: true,
       images: { orderBy: { position: "asc" } },
       category: true,
+      reviews: {
+        orderBy: { createdAt: "desc" },
+        include: { customer: { select: { name: true } } },
+      },
     },
   });
 }
@@ -55,6 +59,12 @@ export default async function ProdukPage({ params }: Props) {
   const productTiers = product.priceTiers
     .filter((t) => !t.variantId)
     .map((t) => ({ minQty: t.minQty, pricePerUnit: Number(t.pricePerUnit) }));
+
+  const productReviews = product.reviews.filter((r) => r.productId === product.id);
+  const reviewCount = productReviews.length;
+  const avgRating = reviewCount
+    ? productReviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+    : 0;
 
   const variantTiers: Record<string, { minQty: number; pricePerUnit: number }[]> = {};
   for (const t of product.priceTiers) {
@@ -170,6 +180,13 @@ export default async function ProdukPage({ params }: Props) {
             </span>
             <span>SKU: {product.sku}</span>
             <span>Harga mulai {formatIDR(minPrice)}/{unitLabel}</span>
+            {reviewCount > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <span className="text-amber-500">★</span>
+                <span className="font-medium text-neutral-700">{avgRating.toFixed(1)}</span>
+                <span className="text-neutral-400">({reviewCount} ulasan)</span>
+              </span>
+            ) : null}
           </div>
 
           <div className="mt-4 border-t border-neutral-100 pt-4">
@@ -234,6 +251,39 @@ export default async function ProdukPage({ params }: Props) {
           </dl>
         </section>
       </div>
+
+      {/* Ulasan pembeli terverifikasi */}
+      {reviewCount > 0 ? (
+        <section className="mt-3 rounded-xl border border-neutral-200/60 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-neutral-900">Ulasan Pembeli</h2>
+            <span className="text-xs text-neutral-500">
+              ★ {avgRating.toFixed(1)} dari {reviewCount} ulasan terverifikasi
+            </span>
+          </div>
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {productReviews.map((r) => (
+              <li key={r.id} className="py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-neutral-800">
+                    {r.customer.name?.trim() || "Pelanggan"}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-amber-500">
+                    {"★".repeat(Math.max(0, Math.min(5, r.rating)))}
+                    {"☆".repeat(Math.max(0, 5 - r.rating))}
+                  </span>
+                </div>
+                {r.body ? (
+                  <p className="mt-1 text-sm leading-relaxed text-neutral-600">{r.body}</p>
+                ) : null}
+                <p className="mt-1 text-[11px] text-neutral-400">
+                  {r.createdAt.toLocaleDateString("id-ID")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }

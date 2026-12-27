@@ -38,6 +38,7 @@ interface HomeProduct {
   variants: HomeVariant[];
   priceTiers: HomeTier[];
   images: { url: string }[];
+  reviews: { rating: number }[];
 }
 
 interface HomeVoucher {
@@ -88,6 +89,11 @@ function buildCard(p: HomeProduct): ProductCardData {
       ? Number(chosen.priceOverride)
       : basePrice;
 
+  const ratings = p.reviews.map((r) => r.rating).filter((r) => Number.isFinite(r));
+  const rating = ratings.length
+    ? ratings.reduce((a, b) => a + b, 0) / ratings.length
+    : null;
+
   return {
     slug: p.slug,
     name: p.name,
@@ -99,6 +105,8 @@ function buildCard(p: HomeProduct): ProductCardData {
     basePrice,
     minPrice,
     discountPct,
+    rating,
+    reviewCount: ratings.length,
     cartItem: {
       slug: p.slug,
       name: p.name,
@@ -161,6 +169,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
           },
           priceTiers: { select: { minQty: true, pricePerUnit: true, variantId: true } },
           images: { take: 1, orderBy: { position: "asc" }, select: { url: true } },
+          reviews: { select: { rating: true } },
         },
         orderBy: [{ sortOrder: "desc" }, { createdAt: "desc" }],
         take: 24,
@@ -209,6 +218,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             },
             priceTiers: { select: { minQty: true, pricePerUnit: true, variantId: true } },
             images: { take: 1, orderBy: { position: "asc" }, select: { url: true } },
+            reviews: { select: { rating: true } },
           },
         });
         flashCards = picked

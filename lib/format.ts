@@ -71,3 +71,14 @@ export function paymentMethodLabel(method: string | null | undefined): string {
   if (!method) return "—";
   return PAYMENT_METHOD_LABEL[method] ?? method.replace(/_/g, " ");
 }
+
+/**
+ * Normalisasi nomor WhatsApp ke format 62… (0… dan 8… → 62…).
+ * Dipakai checkout, pencocokan voucher terikat nomor, dan lacak pesanan.
+ */
+export function normalizePhone(raw: string): string | null {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  else if (d.startsWith("8")) d = "62" + d;
+  return d.length >= 9 && d.length <= 15 ? d : null;
+}

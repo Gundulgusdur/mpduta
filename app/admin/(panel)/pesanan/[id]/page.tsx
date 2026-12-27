@@ -8,6 +8,8 @@ import {
   addOrderNoteAction,
   deleteOrderNoteAction,
   resolveComplaintAction,
+  saveReviewAction,
+  deleteReviewAction,
 } from "@/lib/admin/actions";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
@@ -52,6 +54,10 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
         complaints: { orderBy: { createdAt: "desc" } },
         notes: { orderBy: { createdAt: "desc" } },
         events: { orderBy: { occurredAt: "desc" } },
+        reviews: {
+          orderBy: { createdAt: "desc" },
+          include: { product: { select: { name: true } } },
+        },
         voucher: true,
         shippingMethod: true,
       },
@@ -64,6 +70,15 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
     order = null;
   }
   if (!order) notFound();
+
+  // Opsi produk untuk form ulasan (unik per produk dalam pesanan).
+  const productOptions = [
+    ...new Map(
+      order.items
+        .filter((i) => i.productId)
+        .map((i) => [i.productId as string, i.productName] as [string, string]),
+    ).entries(),
+  ];
 
   const status = order.status;
   const totalQty = order.items.reduce((s, i) => s + i.qty, 0);
@@ -314,6 +329,88 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
               </ul>
             </section>
           ) : null}
+
+          <section className={section}>
+            <h2 className="mb-1 text-sm font-semibold text-neutral-900">Ulasan Pembeli</h2>
+            <p className="mb-3 text-xs text-neutral-400">
+              Satu ulasan per pesanan — tampil di halaman produk & kartu beranda.
+            </p>
+            {order.reviews.map((r) => (
+              <div key={r.id} className="mb-3 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-neutral-800">
+                    {r.product?.name ?? "Produk"} · ★ {r.rating}
+                  </span>
+                  <form action={deleteReviewAction}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="orderId" value={order.id} />
+                    <SubmitButton size="sm" variant="danger" confirm="Hapus ulasan ini?">
+                      Hapus
+                    </SubmitButton>
+                  </form>
+                </div>
+                {r.body ? (
+                  <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{r.body}</p>
+                ) : null}
+                <p className="mt-1 text-[11px] text-neutral-400">{fmt(r.createdAt)}</p>
+              </div>
+            ))}
+            <form action={saveReviewAction} className="space-y-2.5 border-t border-neutral-100 pt-3">
+              <input type="hidden" name="orderId" value={order.id} />
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewRating">
+                    Rating
+                  </label>
+                  <select
+                    id="reviewRating"
+                    name="rating"
+                    defaultValue={order.reviews[0]?.rating ?? 5}
+                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                  >
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {n} ★
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewProduct">
+                    Produk yang diulas
+                  </label>
+                  <select
+                    id="reviewProduct"
+                    name="productId"
+                    defaultValue={order.reviews[0]?.productId ?? order.items[0]?.productId ?? ""}
+                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                  >
+                    {productOptions.map(([pid, pname]) => (
+                      <option key={pid} value={pid}>
+                        {pname}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewBody">
+                  Isi ulasan (opsional)
+                </label>
+                <textarea
+                  id="reviewBody"
+                  name="body"
+                  rows={2}
+                  defaultValue={order.reviews[0]?.body ?? ""}
+                  placeholder="Kualitas cetak, ketepatan waktu, pelayanan…"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee"
+                />
+              </div>
+              <SubmitButton size="sm" pendingText="Menyimpan…">
+                {order.reviews.length > 0 ? "Perbarui Ulasan" : "Catat Ulasan"}
+              </SubmitButton>
+            </form>
+          </section>
         </div>
 
         {/* ── Kolom kanan ── */}

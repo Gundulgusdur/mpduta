@@ -18,6 +18,8 @@ export interface CreateOrderInput {
   buyerNote?: string;
   /** Kode layanan pengiriman yang dipilih pembeli (kosong = layanan aktif pertama). */
   shippingCode?: string;
+  /** Kode voucher yang dipakai pembeli (kosong = tanpa voucher). */
+  voucherCode?: string;
 }
 
 export interface CreateOrderResult {

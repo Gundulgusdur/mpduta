@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatIDR } from "@/lib/format";
+import { formatIDR, normalizePhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   cartSubtotal,
@@ -24,12 +24,24 @@ export interface CheckoutShippingMethod {
   etaMaxDays: number | null;
 }
 
+export interface CheckoutVoucher {
+  code: string;
+  type: "PERCENT" | "FIXED";
+  value: number;
+  minPurchase: number | null;
+  maxDiscount: number | null;
+  /** Nomor WA terikat (voucher personal) — null = voucher umum. */
+  boundPhone: string | null;
+  label: string;
+}
+
 interface Props {
   handlingFee: number;
   freeShippingMin: number | null;
   shippingNote: string;
   expiryHours: number;
   shippingMethods: CheckoutShippingMethod[];
+  vouchers: CheckoutVoucher[];
 }
 
 const inputCls =
@@ -48,6 +60,7 @@ export function CheckoutForm({
   shippingNote,
   expiryHours,
   shippingMethods,
+  vouchers,
 }: Props) {
   const router = useRouter();
   const items = useCartItems();
@@ -56,6 +69,9 @@ export function CheckoutForm({
   const [shippingCode, setShippingCode] = useState<string>(
     shippingMethods[0]?.code ?? "",
   );
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherCode, setVoucherCode] = useState<string | null>(null);
+  const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
   const [form, setForm] = useState({
     recipientName: "",
     recipientPhone: "",
@@ -72,7 +88,48 @@ export function CheckoutForm({
   const isFreeShipping =
     freeShippingMin !== null && subtotal >= freeShippingMin && selectedMethod !== null;
   const shippingCost = selectedMethod ? (isFreeShipping ? 0 : selectedMethod.flatCost) : 0;
-  const grandTotal = subtotal + shippingCost + handlingFee;
+
+  /** Voucher yang valid saat ini (kode dikenali + nomor WA cocok + min. belanja terpenuhi). */
+  const appliedVoucher = useMemo(() => {
+    if (!voucherCode) return null;
+    const v = vouchers.find((x) => x.code === voucherCode);
+    if (!v) return null;
+    if (v.boundPhone) {
+      const bound = normalizePhone(v.boundPhone);
+      const phone = normalizePhone(form.recipientPhone ?? "");
+      if (!bound || bound !== phone) return null;
+    }
+    if (v.minPurchase !== null && subtotal < v.minPurchase) return null;
+    let disc = v.type === "PERCENT" ? (subtotal * v.value) / 100 : v.value;
+    if (v.maxDiscount !== null) disc = Math.min(disc, v.maxDiscount);
+    disc = Math.min(disc, subtotal);
+    return { ...v, discount: Math.max(0, Math.round(disc)) };
+  }, [voucherCode, vouchers, form.recipientPhone, subtotal]);
+
+  const discount = appliedVoucher?.discount ?? 0;
+  const grandTotal = subtotal - discount + shippingCost + handlingFee;
+
+  function applyVoucher() {
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) {
+      setVoucherCode(null);
+      setVoucherMsg(null);
+      return;
+    }
+    if (!vouchers.some((v) => v.code === code)) {
+      setVoucherCode(null);
+      setVoucherMsg("Kode voucher tidak ditemukan — periksa lagi.");
+      return;
+    }
+    setVoucherCode(code);
+    setVoucherMsg(null);
+  }
+
+  function clearVoucher() {
+    setVoucherCode(null);
+    setVoucherInput("");
+    setVoucherMsg(null);
+  }
 
   function set(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -87,6 +144,7 @@ export function CheckoutForm({
       items: items.map((i) => ({ slug: i.slug, variantId: i.variantId, qty: i.qty })),
       ...form,
       shippingCode: shippingCode || undefined,
+      voucherCode: appliedVoucher?.code ?? undefined,
     });
     if (result.ok && result.number) {
       // keranjang dikosongkan setelah pesanan berhasil dibuat
@@ -297,6 +355,63 @@ export function CheckoutForm({
       <aside className="lg:sticky lg:top-28">
         <section className="rounded-xl border border-neutral-200/70 bg-white p-4 sm:p-5">
           <h2 className="text-sm font-semibold text-neutral-900">Ringkasan Belanja</h2>
+
+          {vouchers.length > 0 ? (
+            <div className="mt-3">
+              <label className={labelCls} htmlFor="voucherCode">
+                Kode voucher
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  id="voucherCode"
+                  value={voucherInput}
+                  onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                  placeholder="Mis. SABLON10"
+                  className={cn(inputCls, "flex-1")}
+                />
+                <button
+                  type="button"
+                  onClick={applyVoucher}
+                  className="h-9 shrink-0 rounded-xl border border-neutral-300 px-3 text-xs font-semibold text-neutral-700 transition-colors hover:border-shopee hover:text-shopee"
+                >
+                  Pakai
+                </button>
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {vouchers.slice(0, 4).map((v) => (
+                  <button
+                    key={v.code}
+                    type="button"
+                    onClick={() => {
+                      setVoucherInput(v.code);
+                      setVoucherCode(v.code);
+                      setVoucherMsg(null);
+                    }}
+                    className="rounded-full border border-dashed border-neutral-300 px-2 py-0.5 text-[10px] font-medium text-neutral-500 transition-colors hover:border-shopee hover:text-shopee"
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              {voucherMsg ? (
+                <p className="mt-1.5 text-[11px] text-amber-700">{voucherMsg}</p>
+              ) : voucherCode && !appliedVoucher ? (
+                <p className="mt-1.5 text-[11px] leading-relaxed text-amber-700">
+                  Voucher belum berlaku — periksa nomor WhatsApp & minimum belanja.
+                </p>
+              ) : appliedVoucher ? (
+                <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-emerald-700">
+                  <span>
+                    ✓ {appliedVoucher.code} — {appliedVoucher.label}
+                  </span>
+                  <button type="button" onClick={clearVoucher} className="font-medium underline">
+                    Hapus
+                  </button>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3 text-sm">
             <p className="flex justify-between text-neutral-600">
               <span>Subtotal</span>
@@ -312,6 +427,12 @@ export function CheckoutForm({
                 {shippingCost === 0 ? "Gratis" : formatIDR(shippingCost)}
               </span>
             </p>
+            {discount > 0 ? (
+              <p className="flex justify-between text-emerald-700">
+                <span>Voucher {appliedVoucher?.code}</span>
+                <span>−{formatIDR(discount)}</span>
+              </p>
+            ) : null}
             <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
               <span className="font-medium text-neutral-900">Total</span>
               <span className="text-xl font-bold text-shopee">{formatIDR(grandTotal)}</span>

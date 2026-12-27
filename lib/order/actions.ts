@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { makeOrderNumber } from "@/lib/format";
+import { makeOrderNumber, normalizePhone } from "@/lib/format";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
 import type { CreateOrderInput, CreateOrderResult, TransferResult } from "@/lib/order/types";
 
@@ -14,13 +14,6 @@ import type { CreateOrderInput, CreateOrderResult, TransferResult } from "@/lib/
  * (tier varian → tier produk → override varian → harga dasar), dan stok
  * snapshot divalidasi. ERP tetap master stok (tidak dikurangi di toko).
  */
-
-function normalizePhone(raw: string): string | null {
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("0")) d = "62" + d.slice(1);
-  else if (d.startsWith("8")) d = "62" + d;
-  return d.length >= 9 && d.length <= 15 ? d : null;
-}
 
 export async function createOrderAction(
   input: CreateOrderInput,
@@ -110,6 +103,38 @@ export async function createOrderAction(
 
     const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
 
+    // Voucher: validasi server-side (aktif, periode, limit pakai, terikat nomor WA, min. belanja)
+    const voucherCode = (input.voucherCode ?? "").trim().toUpperCase();
+    let voucher: { id: string; discount: number } | null = null;
+    if (voucherCode) {
+      try {
+        const v = await prisma.voucher.findUnique({ where: { code: voucherCode } });
+        const now = new Date();
+        const periodOk =
+          v !== null &&
+          v.isActive &&
+          (v.startsAt === null || v.startsAt === undefined || v.startsAt <= now) &&
+          (v.endsAt === null || v.endsAt === undefined || v.endsAt >= now);
+        const usageOk =
+          v !== null && (v.usageLimit === null || v.usageLimit === undefined || v.usedCount < v.usageLimit);
+        const phoneOk = v !== null && (!v.boundPhone || normalizePhone(v.boundPhone) === phone);
+        const minOk =
+          v !== null &&
+          (v.minPurchase === null || v.minPurchase === undefined || subtotal >= Number(v.minPurchase));
+        if (v && periodOk && usageOk && phoneOk && minOk) {
+          let disc = v.type === "PERCENT" ? (subtotal * Number(v.value)) / 100 : Number(v.value);
+          if (v.maxDiscount !== null && v.maxDiscount !== undefined) {
+            disc = Math.min(disc, Number(v.maxDiscount));
+          }
+          disc = Math.min(disc, subtotal);
+          voucher = { id: v.id, discount: Math.max(0, Math.round(disc)) };
+        }
+      } catch {
+        // tabel voucher belum ada — lewat saja
+      }
+    }
+    const discountTotal = voucher?.discount ?? 0;
+
     // Pengaturan toko: biaya penanganan, gratis ongkir, batas bayar
     let settings = DEFAULT_SETTINGS;
     try {
@@ -139,7 +164,7 @@ export async function createOrderAction(
 
     const shippingCost = shipping?.cost ?? 0;
     const handlingFee = settings.handlingFee;
-    const grandTotal = subtotal + shippingCost + handlingFee;
+    const grandTotal = subtotal - discountTotal + shippingCost + handlingFee;
 
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -162,11 +187,12 @@ export async function createOrderAction(
               customerId: customer.id,
               status: "PENDING_PAYMENT",
               subtotal,
-              discountTotal: 0,
+              discountTotal,
               shippingCost,
               shippingMethodId: shipping?.id ?? null,
               handlingFee,
               grandTotal,
+              voucherId: voucher?.id ?? null,
               recipientName: name,
               recipientPhone: phone,
               addressLine: address,
@@ -203,6 +229,12 @@ export async function createOrderAction(
     }
 
     if (!orderNumber) return { ok: false, error: "Gagal membuat nomor pesanan — coba lagi." };
+
+    if (voucher) {
+      await prisma.voucher
+        .update({ where: { id: voucher.id }, data: { usedCount: { increment: 1 } } })
+        .catch(() => undefined);
+    }
 
     revalidatePath("/pesanan");
     revalidatePath("/admin/pesanan");

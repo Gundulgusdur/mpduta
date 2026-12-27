@@ -15,6 +15,9 @@ export interface ProductCardData {
   basePrice: number;
   minPrice: number;
   discountPct: number;
+  /** Rata-rata rating ulasan (1–5) & jumlah ulasan — null/0 = tanpa ulasan. */
+  rating?: number | null;
+  reviewCount?: number;
   /** Item siap-masuk-keranjang untuk varian default (stok tersedia pertama). */
   cartItem: Omit<CartItem, "qty">;
 }
@@ -81,6 +84,14 @@ export function ProductCard({ product: p, className }: Props) {
         <p className="line-clamp-2 min-h-[2.5em] text-[13px] leading-snug text-neutral-800 transition-colors group-hover:text-ink">
           {p.name}
         </p>
+
+        {p.reviewCount && p.reviewCount > 0 ? (
+          <span className="flex items-center gap-1 text-[11px] leading-none text-neutral-500">
+            <span className="text-amber-500">★</span>
+            <span className="font-medium text-neutral-700">{(p.rating ?? 0).toFixed(1)}</span>
+            <span className="text-neutral-400">({p.reviewCount})</span>
+          </span>
+        ) : null}
 
         <div className="flex flex-wrap items-baseline gap-x-1">
           <span className="text-base font-bold leading-none text-shopee">

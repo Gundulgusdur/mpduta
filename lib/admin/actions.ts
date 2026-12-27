@@ -1011,6 +1011,49 @@ export async function resolveComplaintAction(formData: FormData): Promise<void> 
   redirect(status === "OPEN" || status === "INFO_REQUESTED" ? "/admin/klaim" : "/admin/klaim?pesan=Diproses");
 }
 
+// ─── Ulasan ─────────────────────────────────────────────────────────────────
+
+/** Catat/ubah ulasan pelanggan untuk sebuah pesanan (1 ulasan per pesanan). */
+export async function saveReviewAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const orderId = String(formData.get("orderId") ?? "");
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, customerId: true, items: { select: { productId: true } } },
+  });
+  if (!order) redirect("/admin/pesanan");
+  const rating = Math.min(5, Math.max(1, Math.round(numOrNull(formData.get("rating")) ?? 5)));
+  const body = String(formData.get("body") ?? "").trim() || null;
+  const productId =
+    String(formData.get("productId") ?? "").trim() || order.items[0]?.productId || null;
+
+  const existing = await prisma.review.findUnique({ where: { orderId } });
+  if (existing) {
+    await prisma.review.update({
+      where: { id: existing.id },
+      data: { rating, body, productId: productId || existing.productId },
+    });
+  } else {
+    await prisma.review.create({
+      data: { orderId, customerId: order.customerId, productId, rating, body },
+    });
+  }
+  revalidatePath(`/admin/pesanan/${orderId}`);
+  revalidatePath("/admin/ulasan");
+  revalidatePath("/");
+  redirect(`/admin/pesanan/${orderId}?pesan=Ulasan tersimpan`);
+}
+
+export async function deleteReviewAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const orderId = String(formData.get("orderId") ?? "");
+  await prisma.review.delete({ where: { id } }).catch(() => undefined);
+  revalidatePath("/admin/ulasan");
+  if (orderId) revalidatePath(`/admin/pesanan/${orderId}`);
+  revalidatePath("/");
+}
+
 // ─── Voucher ────────────────────────────────────────────────────────────────
 
 export async function createVoucherAction(formData: FormData): Promise<void> {

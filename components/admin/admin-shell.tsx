@@ -30,6 +30,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/pesanan", label: "Pesanan", icon: "orders", badge: "orders" },
       { href: "/admin/klaim", label: "Klaim & Komplain", icon: "complaints", badge: "complaints" },
+      { href: "/admin/ulasan", label: "Ulasan", icon: "star" },
       { href: "/admin/pelanggan", label: "Pelanggan", icon: "users" },
     ],
   },
