@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getStoreProfile } from "@/lib/admin/settings";
+import { getCustomerSession } from "@/lib/customer-session";
+import { loyaltyTier } from "@/lib/loyalty";
+import { CustomerBadge } from "@/components/shop/customer-badge";
+import { customerLoginAction, clearCustomerAction } from "@/lib/customer/actions";
 import { PayButton } from "@/components/shop/pay-button";
 import { TransferButton } from "@/components/shop/transfer-button";
 
@@ -11,7 +15,7 @@ import { TransferButton } from "@/components/shop/transfer-button";
 export const instant = false;
 
 interface Props {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; galat?: string }>;
 }
 
 const TABS = [
@@ -41,6 +45,7 @@ function statusTone(status: string): "orange" | "green" | "muted" {
 export default async function PesananPage({ searchParams }: Props) {
   const sp = await searchParams;
   const rawTab = sp.status ?? "semua";
+  const galat = sp.galat ?? "";
   const activeTab: TabKey = TABS.some((t) => t.key === rawTab)
     ? (rawTab as TabKey)
     : "semua";
@@ -61,29 +66,47 @@ export default async function PesananPage({ searchParams }: Props) {
   }[] = [];
   let counts: Record<string, number> = {};
   let dbError = false;
+  let loyalty = { orderCount: 0, totalSpend: 0 };
+
+  const session = await getCustomerSession();
 
   try {
     const whereStatus =
       activeTab === "semua" ? undefined : GROUP_STATUSES[activeTab];
+    // Sesi pelanggan → hanya pesanan milik nomor WhatsApp ini; tanpa sesi list dikosongkan.
+    if (session) {
+      const scope = { customerId: session.id };
 
-    const [orderRows, grouped] = await Promise.all([
-      prisma.order.findMany({
-        where: whereStatus ? { status: { in: whereStatus } } : undefined,
-        orderBy: { createdAt: "desc" },
-        take: 20,
-        include: {
-          items: { select: { productName: true, variantName: true, qty: true } },
-          shippingMethod: { select: { name: true } },
-          payments: { select: { method: true, status: true } },
-        },
-      }),
-      prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
-    ]);
-    orders = orderRows;
-    counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]));
+      const [orderRows, grouped, stats] = await Promise.all([
+        prisma.order.findMany({
+          where: { ...scope, ...(whereStatus ? { status: { in: whereStatus } } : {}) },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          include: {
+            items: { select: { productName: true, variantName: true, qty: true } },
+            shippingMethod: { select: { name: true } },
+            payments: { select: { method: true, status: true } },
+          },
+        }),
+        prisma.order.groupBy({ by: ["status"], _count: { _all: true }, where: scope }),
+        prisma.order.aggregate({
+          where: { customerId: session.id, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+          _count: { _all: true },
+          _sum: { grandTotal: true },
+        }),
+      ]);
+      orders = orderRows;
+      counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]));
+      loyalty = {
+        orderCount: stats._count._all ?? 0,
+        totalSpend: Number(stats._sum.grandTotal ?? 0),
+      };
+    }
   } catch {
     dbError = true;
   }
+
+  const tier = loyaltyTier(loyalty.orderCount, loyalty.totalSpend);
 
   const countFor = (tab: TabKey): number => {
     if (tab === "semua") return Object.values(counts).reduce((a, b) => a + b, 0);
@@ -95,18 +118,111 @@ export default async function PesananPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-4xl px-3 py-3 sm:px-4 sm:py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/60 bg-white px-4 py-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-base font-semibold text-neutral-900">Pesanan Saya</h1>
-          <p className="mt-0.5 text-[11px] text-neutral-400">
-            Menampilkan 20 pesanan terbaru — pencarian via nomor WhatsApp aktif di sprint checkout.
-          </p>
+          {session ? (
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
+              <span className="max-w-[16ch] truncate font-medium text-neutral-700">
+                {session.name}
+              </span>
+              <CustomerBadge tier={tier} />
+              <span>
+                · {loyalty.orderCount} pesanan · total {formatIDR(String(loyalty.totalSpend))}
+              </span>
+            </p>
+          ) : (
+            <p className="mt-0.5 text-[11px] text-neutral-400">
+              {dbError
+                ? "Daftar pesanan per pelanggan."
+                : "Masuk dengan nomor WhatsApp untuk melihat pesanan kamu."}
+            </p>
+          )}
         </div>
-        <Link
-          href="/#produk"
-          className="rounded-xl border border-shopee px-3 py-1.5 text-xs font-medium text-shopee transition-colors hover:bg-shopee-light"
+        <div className="flex shrink-0 items-center gap-2">
+          {session ? (
+            <form action={clearCustomerAction}>
+              <button
+                type="submit"
+                className="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-500 transition-colors hover:border-shopee hover:text-shopee"
+              >
+                Ganti nomor
+              </button>
+            </form>
+          ) : null}
+          <Link
+            href="/#produk"
+            className="rounded-xl border border-shopee px-3 py-1.5 text-xs font-medium text-shopee transition-colors hover:bg-shopee-light"
+          >
+            Belanja Lagi
+          </Link>
+        </div>
+      </div>
+
+      {/* Masuk / lacak — sesi belum ada */}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {session ? null : (
+          <form
+            action={customerLoginAction}
+            className="rounded-xl border border-neutral-200/60 bg-white p-4"
+          >
+            <h2 className="text-sm font-semibold text-neutral-900">Masuk dengan nomor WhatsApp</h2>
+            <p className="mt-0.5 text-[11px] text-neutral-400">
+              Nomor yang dipakai saat checkout — pesanan kamu muncul di perangkat ini.
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <input
+                name="phone"
+                inputMode="tel"
+                placeholder="08xxxxxxxxxx"
+                aria-label="Nomor WhatsApp"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+              />
+              <button
+                type="submit"
+                className="h-9 shrink-0 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+              >
+                Lihat pesanan
+              </button>
+            </div>
+            {galat === "nomor" ? (
+              <p className="mt-1.5 text-xs text-red-600">Nomor WhatsApp tidak valid.</p>
+            ) : null}
+            {galat === "belum-ada" ? (
+              <p className="mt-1.5 text-xs text-red-600">
+                Belum ada pesanan dengan nomor itu — periksa kembali nomor WhatsApp-nya.
+              </p>
+            ) : null}
+          </form>
+        )}
+
+        <form
+          action="/pesanan/sukses"
+          method="get"
+          className={cn(
+            "rounded-xl border border-neutral-200/60 bg-white p-4",
+            session ? "sm:col-span-2" : "",
+          )}
         >
-          Belanja Lagi
-        </Link>
+          <h2 className="text-sm font-semibold text-neutral-900">Lacak nomor pesanan</h2>
+          <p className="mt-0.5 text-[11px] text-neutral-400">
+            Masukkan nomor DSC-… — terbuka bila nomornya cocok dengan pesanan.
+          </p>
+          <div className="mt-2.5 flex gap-2">
+            <input
+              name="no"
+              required
+              placeholder="DSC-20261227-0001"
+              aria-label="Nomor pesanan"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 font-mono text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+            />
+            <button
+              type="submit"
+              className="h-9 shrink-0 rounded-lg border border-shopee px-3.5 text-xs font-semibold text-shopee transition-colors hover:bg-shopee-light"
+            >
+              Lacak
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* Tab status */}
@@ -152,12 +268,18 @@ export default async function PesananPage({ searchParams }: Props) {
         <div className="mt-3 rounded-xl border border-neutral-200/60 bg-white px-6 py-12 text-center">
           <p className="text-4xl">📦</p>
           <p className="mt-3 text-sm font-medium text-neutral-800">
-            {activeTab === "semua"
-              ? "Belum ada pesanan"
-              : `Tidak ada pesanan berstatus "${TABS.find((t) => t.key === activeTab)?.label}"`}
+            {session
+              ? activeTab === "semua"
+                ? "Belum ada pesanan untuk nomor WhatsApp ini"
+                : `Tidak ada pesanan berstatus "${TABS.find((t) => t.key === activeTab)?.label}"`
+              : activeTab === "semua"
+                ? "Belum ada pesanan di perangkat ini"
+                : `Tidak ada pesanan berstatus "${TABS.find((t) => t.key === activeTab)?.label}"`}
           </p>
           <p className="mt-1 text-xs text-neutral-400">
-            Pesanan yang kamu buat akan muncul di sini.
+            {session
+              ? "Pesanan yang kamu buat akan muncul di sini."
+              : "Masuk dengan nomor WhatsApp di atas, atau lacak memakai nomor pesanan."}
           </p>
           <Link
             href="/#produk"

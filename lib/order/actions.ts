@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { makeOrderNumber, normalizePhone } from "@/lib/format";
+import { setCustomerSession } from "@/lib/customer-session";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
 import type { CreateOrderInput, CreateOrderResult, TransferResult } from "@/lib/order/types";
 
@@ -171,11 +172,12 @@ export async function createOrderAction(
     const expiredAt = new Date(Date.now() + settings.payment.expiryHours * 60 * 60 * 1000);
 
     let orderNumber: string | null = null;
+    let createdCustomerId: string | null = null;
     for (let attempt = 0; attempt < 5 && !orderNumber; attempt++) {
       const seq = await prisma.order.count({ where: { createdAt: { gte: startOfDay } } });
       const candidate = makeOrderNumber(seq + 1 + attempt);
       try {
-        orderNumber = await prisma.$transaction(async (tx) => {
+        const created = await prisma.$transaction(async (tx) => {
           const customer = await tx.customer.upsert({
             where: { phone },
             create: { name, phone },
@@ -218,10 +220,12 @@ export async function createOrderAction(
                 })),
               },
             },
-            select: { number: true },
+            select: { number: true, customerId: true },
           });
-          return order.number;
+          return order;
         });
+        orderNumber = created.number;
+        createdCustomerId = created.customerId;
       } catch (err) {
         if ((err as { code?: string }).code === "P2002") continue; // nomor bentrok — coba seq berikutnya
         throw err;
@@ -229,6 +233,9 @@ export async function createOrderAction(
     }
 
     if (!orderNumber) return { ok: false, error: "Gagal membuat nomor pesanan — coba lagi." };
+
+    // Sesi pelanggan: tandai perangkat ini agar "Pesanan Saya" menampilkan pesanan milik nomor WA ini.
+    if (createdCustomerId) await setCustomerSession(createdCustomerId);
 
     if (voucher) {
       await prisma.voucher

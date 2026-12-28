@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getStoreProfile } from "@/lib/admin/settings";
+import { getCustomerSession } from "@/lib/customer-session";
+import { customerLoginAction } from "@/lib/customer/actions";
 import { PayButton } from "@/components/shop/pay-button";
 import { TransferButton } from "@/components/shop/transfer-button";
 
@@ -23,6 +25,8 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
   const { no } = await searchParams;
   if (!no) notFound();
 
+  const session = await getCustomerSession();
+
   let order: Awaited<ReturnType<typeof loadOrder>> | null = null;
   const profile = await getStoreProfile();
   async function loadOrder() {
@@ -31,7 +35,7 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
       include: {
         items: true,
         payments: true,
-        customer: { select: { name: true, phone: true } },
+        customer: { select: { id: true, name: true, phone: true } },
       },
     });
   }
@@ -41,6 +45,55 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
     order = null;
   }
   if (!order) notFound();
+
+  // Sesi ada tetapi nomor bukan milik sesi → kunci rincian (lacak via nomor WA).
+  const isOwn = session === null || session.id === order.customer.id;
+  if (!isOwn) {
+    return (
+      <main className="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-10">
+        <div className="rounded-xl border border-neutral-200/60 bg-white p-6 text-center sm:p-8">
+          <p className="text-3xl">🔒</p>
+          <h1 className="mt-2 text-base font-bold text-neutral-900">
+            Pesanan ini bukan milik nomor di perangkat ini
+          </h1>
+          <p className="mt-1 text-xs text-neutral-500">
+            Masuk dengan nomor WhatsApp yang dipakai saat checkout untuk melihat rincian{" "}
+            <strong className="font-mono">{order.number}</strong>.
+          </p>
+          <form action={customerLoginAction} className="mx-auto mt-4 flex max-w-sm gap-2">
+            <input
+              name="phone"
+              inputMode="tel"
+              placeholder="08xxxxxxxxxx"
+              aria-label="Nomor WhatsApp"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+            />
+            <input type="hidden" name="next" value={`/pesanan/sukses?no=${encodeURIComponent(order.number)}`} />
+            <button
+              type="submit"
+              className="h-9 shrink-0 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+            >
+              Masuk
+            </button>
+          </form>
+          <div className="mt-4 flex justify-center gap-2">
+            <Link
+              href="/pesanan"
+              className="inline-flex h-10 items-center rounded-xl border border-neutral-200 px-5 text-sm font-semibold text-neutral-600 transition-colors hover:border-shopee hover:text-shopee"
+            >
+              Ke Pesanan Saya
+            </Link>
+            <Link
+              href="/#produk"
+              className="inline-flex h-10 items-center rounded-xl px-4 py-2.5 text-sm font-medium text-neutral-500 hover:text-shopee"
+            >
+              Lanjut belanja
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   const manualPayment = order.payments.find((p) => p.method === "transfer_manual");
 

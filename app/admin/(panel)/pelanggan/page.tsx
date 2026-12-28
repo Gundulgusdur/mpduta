@@ -8,6 +8,7 @@ import { AdminPagination } from "@/components/admin/pagination";
 import { AdminTabs } from "@/components/admin/tabs";
 import { Badge } from "@/components/ui/badge";
 import { AdminIcon } from "@/components/admin/icons";
+import { LOYALTY_TIER_LABEL, loyaltyTier } from "@/lib/loyalty";
 
 // Daftar pelanggan membaca DB — blocking render.
 export const instant = false;
@@ -22,15 +23,15 @@ type Segmen = "semua" | "baru" | "repeat" | "loyal";
 
 const SEGMENT_LABEL: Record<Segmen, string> = {
   semua: "Semua",
-  baru: "Order Pertama",
-  repeat: "Repeat Order",
-  loyal: "Pelanggan Loyal",
+  baru: LOYALTY_TIER_LABEL.BARU,
+  repeat: LOYALTY_TIER_LABEL.REPEAT,
+  loyal: LOYALTY_TIER_LABEL.LOYAL,
 };
 
+/** Segmen pelanggan memakai aturan yang sama dengan badge di storefront. */
 function segmenOf(orderCount: number, totalSpend: number): Segmen {
-  if (orderCount >= 5 || totalSpend >= 5_000_000) return "loyal";
-  if (orderCount >= 2) return "repeat";
-  return "baru";
+  const tier = loyaltyTier(orderCount, totalSpend);
+  return tier === "LOYAL" ? "loyal" : tier === "REPEAT" ? "repeat" : "baru";
 }
 
 export default async function AdminPelangganPage({ searchParams }: Props) {
