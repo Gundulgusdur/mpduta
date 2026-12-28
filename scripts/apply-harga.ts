@@ -101,7 +101,7 @@ function parseCsv(text: string): HargaRow[] {
     const sku = (cells[idx("sku")] ?? "").trim();
     if (!sku) continue;
     const tiers: { minQty: number; pricePerUnit: number }[] = [];
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 6; i++) {
       const minQty = num(idx(`tier${i}_min_qty`));
       const pricePerUnit = num(idx(`tier${i}_price`));
       if (minQty && pricePerUnit) tiers.push({ minQty, pricePerUnit });

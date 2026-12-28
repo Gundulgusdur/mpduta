@@ -13,7 +13,11 @@ export interface ProductCardData {
   leadTimeDays: number | null;
   stock: number;
   basePrice: number;
-  minPrice: number;
+  /** Harga satuan pada jumlah minimum (tier terkecil; tanpa tier = harga dasar). */
+  startPrice: number;
+  /** Jumlah minimum untuk startPrice (null = harga dasar, tanpa tier grosir). */
+  startQty: number | null;
+  /** Potongan maksimum terhadap harga dasar ("hemat s.d. X%"). */
   discountPct: number;
   /** Rata-rata rating ulasan (1–5) & jumlah ulasan — null/0 = tanpa ulasan. */
   rating?: number | null;
@@ -60,7 +64,7 @@ export function ProductCard({ product: p, className }: Props) {
 
         {p.discountPct > 0 ? (
           <span className="absolute right-2 top-2 z-[2] rounded-full bg-shopee px-2 py-0.5 text-[10px] font-bold leading-tight text-white shadow-sm">
-            -{p.discountPct}%
+            hemat s.d. {p.discountPct}%
           </span>
         ) : null}
 
@@ -95,14 +99,14 @@ export function ProductCard({ product: p, className }: Props) {
 
         <div className="flex flex-wrap items-baseline gap-x-1">
           <span className="text-base font-bold leading-none text-shopee">
-            {formatIDR(p.minPrice)}
+            {formatIDR(p.startPrice)}
           </span>
-          {p.discountPct > 0 ? (
-            <span className="text-[11px] text-neutral-400 line-through">
-              {formatIDR(p.basePrice)}
+          <span className="text-[11px] text-neutral-500">/{p.unitLabel}</span>
+          {p.startQty ? (
+            <span className="text-[10px] font-medium text-neutral-400">
+              · mulai {p.startQty} {p.unitLabel}
             </span>
           ) : null}
-          <span className="text-[11px] text-neutral-500">/{p.unitLabel}</span>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-1 pt-0.5 text-[10px] text-neutral-400">

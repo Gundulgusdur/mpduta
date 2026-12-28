@@ -37,7 +37,14 @@ export interface BuyBoxData {
 export function BuyBox(data: BuyBoxData) {
   const firstInStock = data.variants.find((v) => v.stock > 0) ?? data.variants[0];
   const [variantId, setVariantId] = useState<string | null>(firstInStock?.id ?? null);
-  const [qty, setQty] = useState(12);
+  // Mulai dari qty tier terkecil supaya harga awal = harga grosir yang benar.
+  const [qty, setQty] = useState(() => {
+    const minQtys = [
+      ...data.tiers.map((t) => t.minQty),
+      ...Object.values(data.variantTiers).flatMap((ts) => ts.map((t) => t.minQty)),
+    ];
+    return minQtys.length > 0 ? Math.min(...minQtys) : 12;
+  });
   const [added, setAdded] = useState(false);
   const timer = useRef<number | null>(null);
 
@@ -141,6 +148,12 @@ export function BuyBox(data: BuyBoxData) {
           {qty} {data.unitLabel}
           {activeTier ? ` · tier ${activeTier.minQty}+` : ""}
         </p>
+        {sortedTiers.length > 0 && qty < sortedTiers[0].minQty ? (
+          <p className="mt-1.5 text-xs text-amber-700">
+            Harga grosir aktif mulai {sortedTiers[0].minQty} {data.unitLabel} ·{" "}
+            {formatIDR(sortedTiers[0].pricePerUnit)}/{data.unitLabel}
+          </p>
+        ) : null}
       </div>
 
       {/* Pemilih varian */}

@@ -71,11 +71,21 @@ interface HomeProps {
 /** Ubah produk DB menjadi data kartu + item keranjang untuk varian default. */
 function buildCard(p: HomeProduct): ProductCardData {
   const basePrice = Number(p.basePrice);
-  const minPrice = Math.min(basePrice, ...p.priceTiers.map((t) => Number(t.pricePerUnit)));
+  // Harga termurah (tier apa pun) — dipakai untuk badge "hemat s.d. X%".
+  const bestPrice = Math.min(basePrice, ...p.priceTiers.map((t) => Number(t.pricePerUnit)));
   const discountPct =
-    basePrice > 0 && minPrice < basePrice
-      ? Math.round((1 - minPrice / basePrice) * 100)
+    basePrice > 0 && bestPrice < basePrice
+      ? Math.round((1 - bestPrice / basePrice) * 100)
       : 0;
+
+  // Harga masuk = tier terkecil (qty minimum) supaya "harga mulai" bukan harga volume tertinggi.
+  const entryTiers = p.priceTiers
+    .filter((t) => !t.variantId)
+    .map((t) => ({ minQty: t.minQty, pricePerUnit: Number(t.pricePerUnit) }))
+    .sort((a, b) => a.minQty - b.minQty);
+  const entryTier = entryTiers[0] ?? null;
+  const startPrice = entryTier ? entryTier.pricePerUnit : basePrice;
+  const startQty = entryTier?.minQty ?? null;
 
   // Varian default untuk tombol keranjang: varian pertama yang stoknya > 0.
   const chosen = p.variants.find((v) => v.stock > 0) ?? p.variants[0] ?? null;
@@ -109,7 +119,8 @@ function buildCard(p: HomeProduct): ProductCardData {
     leadTimeDays: p.leadTimeDays,
     stock: p.stock,
     basePrice,
-    minPrice,
+    startPrice,
+    startQty,
     discountPct,
     rating,
     reviewCount: ratings.length,

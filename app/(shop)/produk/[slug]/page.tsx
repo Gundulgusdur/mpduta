@@ -76,12 +76,11 @@ export default async function ProdukPage({ params }: Props) {
     }
   }
 
-  const allPrices = [
-    ...productTiers.map((t) => t.pricePerUnit),
-    ...Object.values(variantTiers).flat().map((t) => t.pricePerUnit),
-    Number(product.basePrice),
-  ];
-  const minPrice = Math.min(...allPrices);
+  const productTiersSorted = [...productTiers].sort((a, b) => a.minQty - b.minQty);
+  const entryTier = productTiersSorted[0] ?? null;
+  const startPrice = entryTier ? entryTier.pricePerUnit : Number(product.basePrice);
+  const startQty = entryTier?.minQty ?? null;
+
   const galleryImages = product.images.map((i) => i.url);
   const unitLabel = product.unitLabel ?? "pcs";
 
@@ -179,7 +178,10 @@ export default async function ProdukPage({ params }: Props) {
               </span>
             </span>
             <span>SKU: {product.sku}</span>
-            <span>Harga mulai {formatIDR(minPrice)}/{unitLabel}</span>
+            <span>
+              Harga mulai {formatIDR(startPrice)}/{unitLabel}
+              {startQty ? ` · min ${startQty} ${unitLabel}` : ""}
+            </span>
             {reviewCount > 0 ? (
               <span className="inline-flex items-center gap-1">
                 <span className="text-amber-500">★</span>

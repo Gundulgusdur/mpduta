@@ -117,17 +117,24 @@ const SABLON_CATEGORIES = new Set(["GO CUP", "PAPERCUP", "CUP", "CUP PET", "STAR
 
 /** Matrix tarif sablon 1 warna ERP — seragam untuk semua kategori sablon. */
 const TARIFF = [
+  { minQty: 500, add: 250 },
   { minQty: 1000, add: 180 },
   { minQty: 3000, add: 158 },
   { minQty: 5000, add: 150 },
   { minQty: 10000, add: 134 },
+  { minQty: 20000, add: 111 },
 ];
 
 /** Tarif terkecil (qty 500) dipakai sebagai harga dasar/entry. */
 const BASE_ADD = 250;
 
+const TIER_COUNT = TARIFF.length;
+
 const HEADER =
-  "sku,name,category,base_price,stock,tier1_min_qty,tier1_price,tier2_min_qty,tier2_price,tier3_min_qty,tier3_price,tier4_min_qty,tier4_price,clear_tiers,is_active";
+  "sku,name,category,base_price,stock," +
+  Array.from({ length: TIER_COUNT }, (_, i) => `tier${i + 1}_min_qty,tier${i + 1}_price`)
+    .join(",") +
+  ",clear_tiers,is_active";
 
 const esc = (v: string) => (/[",]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
@@ -137,7 +144,7 @@ async function main(): Promise<void> {
     const base = sablon ? polos + BASE_ADD : polos;
     const tiers = sablon ? TARIFF.map((t) => ({ minQty: t.minQty, price: polos + t.add })) : [];
     const cells: (string | number)[] = [sku, esc(name), esc(category), base, ""];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < TIER_COUNT; i++) {
       cells.push(tiers[i]?.minQty ?? "", tiers[i]?.price ?? "");
     }
     cells.push(sablon ? "" : "1", "1"); // clear_tiers, is_active
