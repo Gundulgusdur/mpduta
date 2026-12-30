@@ -54,8 +54,11 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/pengiriman", label: "Pengiriman", icon: "truck" },
       { href: "/admin/beranda", label: "Tampilan Beranda", icon: "home" },
       { href: "/admin/tampilan", label: "Tampilan Website", icon: "layout" },
-      { href: "/admin/laporan", label: "Laporan", icon: "report" },
     ],
+  },
+  {
+    label: "Analitik",
+    items: [{ href: "/admin/laporan", label: "Laporan", icon: "report" }],
   },
   {
     label: "Sistem",

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { getStoreProfile } from "@/lib/admin/settings";
 import { getCustomerSession } from "@/lib/customer-session";
 import { loyaltyTier } from "@/lib/loyalty";
+import { midtransMode } from "@/lib/midtrans";
 import { CustomerBadge } from "@/components/shop/customer-badge";
 import { customerLoginAction, clearCustomerAction } from "@/lib/customer/actions";
 import { PayButton } from "@/components/shop/pay-button";
@@ -114,6 +115,8 @@ export default async function PesananPage({ searchParams }: Props) {
   };
 
   const profile = await getStoreProfile();
+  // Gateway belum production → transfer bank 0% ditampilkan lebih dulu.
+  const gatewayLive = midtransMode() === "live";
 
   return (
     <main className="mx-auto max-w-4xl px-3 py-3 sm:px-4 sm:py-4">
@@ -375,18 +378,37 @@ export default async function PesananPage({ searchParams }: Props) {
                       Bayar untuk memproses pesanan (batas 24 jam):
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <PayButton
-                        orderNumber={o.number}
-                        label="Bayar Online"
-                        className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
-                      />
-                      <TransferButton
-                        orderNumber={o.number}
-                        bankName={profile.bankName}
-                        bankAccount={profile.bankAccount}
-                        amount={formatIDR(String(o.grandTotal))}
-                        className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
-                      />
+                      {gatewayLive ? (
+                        <>
+                          <PayButton
+                            orderNumber={o.number}
+                            label="Bayar Online"
+                            className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                          />
+                          <TransferButton
+                            orderNumber={o.number}
+                            bankName={profile.bankName}
+                            bankAccount={profile.bankAccount}
+                            amount={formatIDR(String(o.grandTotal))}
+                            className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <TransferButton
+                            orderNumber={o.number}
+                            bankName={profile.bankName}
+                            bankAccount={profile.bankAccount}
+                            amount={formatIDR(String(o.grandTotal))}
+                            className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                          />
+                          <PayButton
+                            orderNumber={o.number}
+                            label="Bayar Online"
+                            className="[&>button]:h-9 [&>button]:px-4 [&>button]:text-xs"
+                          />
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : null}

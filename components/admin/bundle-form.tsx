@@ -3,8 +3,11 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { saveBundleAction } from "@/lib/admin/actions";
+import { AdminCard } from "./card";
+import { AdminActionBar } from "./action-bar";
 import { AdminIcon } from "./icons";
 import { SubmitButton } from "./submit-button";
+import { fieldInputCls, fieldLabelCls, fieldTextareaCls } from "./form-fields";
 
 export interface BundleProductOption {
   id: string;
@@ -34,10 +37,6 @@ interface Props {
   products: BundleProductOption[];
   saved?: boolean;
 }
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 export function BundleForm({ bundle, products, saved }: Props) {
   const counter = useRef(bundle.items.length);
@@ -75,11 +74,11 @@ export function BundleForm({ bundle, products, saved }: Props) {
         </p>
       ) : null}
 
-      <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
+      <AdminCard>
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Informasi Paket</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className={labelCls} htmlFor="name">
+            <label className={fieldLabelCls} htmlFor="name">
               Nama paket *
             </label>
             <input
@@ -88,11 +87,11 @@ export function BundleForm({ bundle, products, saved }: Props) {
               required
               defaultValue={bundle.name}
               placeholder="Mis. Paket Usaha Kopi 100 Cup"
-              className={inputCls}
+              className={fieldInputCls}
             />
           </div>
           <div>
-            <label className={labelCls} htmlFor="price">
+            <label className={fieldLabelCls} htmlFor="price">
               Harga paket (Rp) *
             </label>
             <input
@@ -103,7 +102,7 @@ export function BundleForm({ bundle, products, saved }: Props) {
               step={1}
               required
               defaultValue={bundle.price}
-              className={inputCls}
+              className={fieldInputCls}
             />
           </div>
           <div className="flex items-end pb-2">
@@ -118,7 +117,7 @@ export function BundleForm({ bundle, products, saved }: Props) {
             </label>
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls} htmlFor="description">
+            <label className={fieldLabelCls} htmlFor="description">
               Deskripsi
             </label>
             <textarea
@@ -126,7 +125,7 @@ export function BundleForm({ bundle, products, saved }: Props) {
               name="description"
               rows={2}
               defaultValue={bundle.description ?? ""}
-              className="min-h-16 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+              className={fieldTextareaCls}
             />
           </div>
         </div>
@@ -135,26 +134,24 @@ export function BundleForm({ bundle, products, saved }: Props) {
             URL paket: /paket/{bundle.id}
           </p>
         ) : null}
-      </section>
+      </AdminCard>
 
-      <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-neutral-900">Isi Paket</h2>
-            <p className="text-[11px] text-neutral-400">
-              Pilih produk (dan varian bila perlu) beserta jumlahnya. Minimal 1 item.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={addRow}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300"
-          >
-            <AdminIcon name="plus" className="h-3.5 w-3.5" />
-            Tambah item
-          </button>
-        </div>
-
+      <AdminCard
+        header={{
+          title: "Isi Paket",
+          description: "Pilih produk (dan varian bila perlu) beserta jumlahnya. Minimal 1 item.",
+          actions: (
+            <button
+              type="button"
+              onClick={addRow}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300"
+            >
+              <AdminIcon name="plus" className="h-3.5 w-3.5" />
+              Tambah item
+            </button>
+          ),
+        }}
+      >
         {items.length === 0 ? (
           <p className="rounded-lg bg-neutral-50 px-3 py-2.5 text-xs text-neutral-400">
             Belum ada item — klik Tambah item.
@@ -170,12 +167,12 @@ export function BundleForm({ bundle, products, saved }: Props) {
                   className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_90px_36px]"
                 >
                   <div>
-                    <label className={labelCls}>Produk</label>
+                    <label className={fieldLabelCls}>Produk</label>
                     <select
                       name="itemProductId"
                       value={row.productId}
                       onChange={(e) => updateRow(row.key, { productId: e.target.value, variantId: "" })}
-                      className={inputCls}
+                      className={fieldInputCls}
                     >
                       <option value="">— Pilih produk —</option>
                       {products.map((p) => (
@@ -186,13 +183,13 @@ export function BundleForm({ bundle, products, saved }: Props) {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Varian (opsional)</label>
+                    <label className={fieldLabelCls}>Varian (opsional)</label>
                     <select
                       name="itemVariantId"
                       value={row.variantId}
                       onChange={(e) => updateRow(row.key, { variantId: e.target.value })}
                       disabled={variants.length === 0}
-                      className={`${inputCls} disabled:bg-neutral-50 disabled:text-neutral-400`}
+                      className={`${fieldInputCls} disabled:bg-neutral-50 disabled:text-neutral-400`}
                     >
                       <option value="">{variants.length === 0 ? "Tanpa varian" : "— Tanpa varian —"}</option>
                       {variants.map((v) => (
@@ -203,14 +200,14 @@ export function BundleForm({ bundle, products, saved }: Props) {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Jumlah</label>
+                    <label className={fieldLabelCls}>Jumlah</label>
                     <input
                       name="itemQty"
                       type="number"
                       min={1}
                       value={row.qty}
                       onChange={(e) => updateRow(row.key, { qty: Math.max(1, Number(e.target.value) || 1) })}
-                      className={inputCls}
+                      className={fieldInputCls}
                     />
                   </div>
                   <button
@@ -226,9 +223,9 @@ export function BundleForm({ bundle, products, saved }: Props) {
             })}
           </div>
         )}
-      </section>
+      </AdminCard>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <AdminActionBar>
         <SubmitButton pendingText="Menyimpan…">Simpan Bundle</SubmitButton>
         <Link
           href="/admin/bundle"
@@ -236,7 +233,7 @@ export function BundleForm({ bundle, products, saved }: Props) {
         >
           ← Daftar bundle
         </Link>
-      </div>
+      </AdminActionBar>
     </form>
   );
 }

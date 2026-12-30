@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/format";
-import { toggleProductActiveAction } from "@/lib/admin/actions";
+import { toggleProductActiveAction, duplicateProductAction } from "@/lib/admin/actions";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { AdminTabs } from "@/components/admin/tabs";
@@ -10,6 +10,19 @@ import { AdminPagination } from "@/components/admin/pagination";
 import { ProductBulkBar } from "@/components/admin/product-bulk-bar";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import {
+  AdminTableShell,
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTh,
+  AdminTr,
+  AdminTd,
+} from "@/components/admin/table";
+import { AdminSearchInput, toolbarCls, toolbarSubmitCls, toolbarResetCls } from "@/components/admin/toolbar";
+import { fieldSelectCls } from "@/components/admin/form-fields";
 import { Badge } from "@/components/ui/badge";
 
 // Daftar produk membaca DB — blocking render.
@@ -199,9 +212,6 @@ export default async function AdminProdukPage({ searchParams }: Props) {
     active: status === t.key,
   }));
 
-  const selectCls =
-    "h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-sm text-neutral-700 outline-none focus:border-shopee";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
@@ -209,28 +219,19 @@ export default async function AdminProdukPage({ searchParams }: Props) {
         description={`${counts.semua} produk · sunting harga, stok, varian, tier, foto & status tampil`}
         actions={
           <>
-            <Link
+            <AdminButtonLink
               href="/api/admin/isi-harga"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
+              icon="wallet"
               title="Isi harga & stok contoh untuk produk ERP yang belum berharga"
             >
-              <AdminIcon name="wallet" className="h-4 w-4" />
               Isi Harga Contoh
-            </Link>
-            <Link
-              href="/admin/impor"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-            >
-              <AdminIcon name="import" className="h-4 w-4" />
+            </AdminButtonLink>
+            <AdminButtonLink href="/admin/impor" icon="import">
               Impor dari ERP
-            </Link>
-            <Link
-              href="/admin/produk/tambah"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-            >
-              <AdminIcon name="plus" className="h-4 w-4" />
+            </AdminButtonLink>
+            <AdminButtonLink href="/admin/produk/tambah" variant="primary" icon="plus">
               Tambah Produk
-            </Link>
+            </AdminButtonLink>
           </>
         }
       />
@@ -243,16 +244,10 @@ export default async function AdminProdukPage({ searchParams }: Props) {
       <AdminTabs tabs={tabs} />
 
       {/* Filter */}
-      <form className="flex flex-wrap items-center gap-2">
+      <form className={toolbarCls}>
         {status !== "semua" ? <input type="hidden" name="status" value={status} /> : null}
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Cari nama / SKU…"
-          aria-label="Cari produk"
-          className="h-9 w-52 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-shopee"
-        />
-        <select name="kategori" defaultValue={kategori} aria-label="Filter kategori" className={selectCls}>
+        <AdminSearchInput defaultValue={q} placeholder="Cari nama / SKU…" ariaLabel="Cari produk" />
+        <select name="kategori" defaultValue={kategori} aria-label="Filter kategori" className={fieldSelectCls}>
           <option value="">Semua kategori</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -260,13 +255,13 @@ export default async function AdminProdukPage({ searchParams }: Props) {
             </option>
           ))}
         </select>
-        <select name="stok" defaultValue={stok} aria-label="Filter stok" className={selectCls}>
+        <select name="stok" defaultValue={stok} aria-label="Filter stok" className={fieldSelectCls}>
           <option value="semua">Semua stok</option>
           <option value="aman">Stok aman (&gt;5)</option>
           <option value="menipis">Menipis (1–5)</option>
           <option value="habis">Habis (0)</option>
         </select>
-        <select name="urut" defaultValue={urut} aria-label="Urutkan" className={selectCls}>
+        <select name="urut" defaultValue={urut} aria-label="Urutkan" className={fieldSelectCls}>
           <option value="terbaru">Terbaru</option>
           <option value="beranda">Urutan beranda</option>
           <option value="nama">Nama A–Z</option>
@@ -274,14 +269,11 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           <option value="harga-desc">Harga tertinggi</option>
           <option value="stok-asc">Stok tersedikit</option>
         </select>
-        <button
-          type="submit"
-          className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-        >
+        <button type="submit" className={toolbarSubmitCls}>
           Terapkan
         </button>
         {q || status !== "semua" || kategori || stok !== "semua" || urut !== "terbaru" ? (
-          <Link href="/admin/produk" className="text-xs font-medium text-neutral-400 hover:text-shopee">
+          <Link href="/admin/produk" className={toolbarResetCls}>
             Reset filter
           </Link>
         ) : null}
@@ -294,38 +286,32 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           <ProductBulkBar categories={categories} back={backUrl} />
 
           {products.length === 0 ? (
-            <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center">
-              <p className="text-sm text-neutral-500">Tidak ada produk yang cocok dengan filter.</p>
-              <Link
-                href="/admin/produk"
-                className="mt-2 inline-block text-xs font-semibold text-shopee hover:underline"
-              >
-                Reset filter
-              </Link>
-            </div>
+            <AdminEmptyState
+              title="Tidak ada produk yang cocok dengan filter."
+              action={
+                <AdminButtonLink href="/admin/produk" size="sm">
+                  Reset filter
+                </AdminButtonLink>
+              }
+            />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
-              <table className="w-full min-w-[860px] text-sm">
-                <thead>
-                  <tr className="border-b border-neutral-100 text-left text-[11px] uppercase tracking-wide text-neutral-400">
-                    <th className="w-9 px-3 py-2.5" />
-                    <th className="px-3 py-2.5 font-medium">Produk</th>
-                    <th className="px-3 py-2.5 font-medium">Kategori</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Harga</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Stok</th>
-                    <th className="px-3 py-2.5 font-medium">Status</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <AdminTableShell>
+              <AdminTable minWidth={860}>
+                <AdminTableHead>
+                  <AdminTh className="w-9" />
+                  <AdminTh>Produk</AdminTh>
+                  <AdminTh>Kategori</AdminTh>
+                  <AdminTh align="right">Harga</AdminTh>
+                  <AdminTh align="right">Stok</AdminTh>
+                  <AdminTh>Status</AdminTh>
+                  <AdminTh align="right">Aksi</AdminTh>
+                </AdminTableHead>
+                <AdminTableBody>
                   {products.map((p) => {
                     const price = Number(p.basePrice);
                     return (
-                      <tr
-                        key={p.id}
-                        className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60"
-                      >
-                        <td className="px-3 py-2.5 align-top">
+                      <AdminTr key={p.id}>
+                        <AdminTd className="align-top">
                           <input
                             type="checkbox"
                             name="ids"
@@ -334,8 +320,8 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                             aria-label={`Pilih ${p.name}`}
                             className="mt-1 h-4 w-4 accent-[#d9480f]"
                           />
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </AdminTd>
+                        <AdminTd>
                           <div className="flex items-center gap-2.5">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-100 bg-neutral-50 text-neutral-300">
                               {p.images[0] ? (
@@ -375,11 +361,11 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                               ) : null}
                             </span>
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-neutral-500">
+                        </AdminTd>
+                        <AdminTd className="text-xs text-neutral-500">
                           {p.category?.name ?? "—"}
-                        </td>
-                        <td className="px-3 py-2.5 text-right">
+                        </AdminTd>
+                        <AdminTd className="text-right">
                           <span
                             className={
                               price > 0 ? "font-semibold text-neutral-900" : "font-semibold text-amber-600"
@@ -390,8 +376,8 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                           {p.unitLabel ? (
                             <span className="block text-[10px] text-neutral-400">/{p.unitLabel}</span>
                           ) : null}
-                        </td>
-                        <td className="px-3 py-2.5 text-right">
+                        </AdminTd>
+                        <AdminTd className="text-right">
                           <span
                             className={
                               p.stock <= 0
@@ -403,8 +389,8 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                           >
                             {p.stock}
                           </span>
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </AdminTd>
+                        <AdminTd>
                           <div className="flex flex-wrap items-center gap-1">
                             {p.isActive ? (
                               <Badge variant="success">Aktif</Badge>
@@ -414,25 +400,28 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                             {price <= 0 ? <Badge variant="warning">Harga 0</Badge> : null}
                             {p.isPreOrder ? <Badge variant="info">PO</Badge> : null}
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </AdminTd>
+                        <AdminTd>
                           <div className="flex items-center justify-end gap-1">
-                            <Link
-                              href={`/admin/produk/${p.id}`}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-                            >
-                              <AdminIcon name="edit" className="h-3.5 w-3.5" />
+                            <AdminButtonLink href={`/admin/produk/${p.id}`} size="xs" icon="edit">
                               Edit
-                            </Link>
+                            </AdminButtonLink>
+                            <form action={duplicateProductAction}>
+                              <input type="hidden" name="id" value={p.id} />
+                              <SubmitButton
+                                variant="ghost"
+                                size="xs"
+                                pendingText="…"
+                                title="Duplikat produk — salin varian, tier & foto (tersembunyi dari toko)"
+                              >
+                                <AdminIcon name="copy" className="h-3.5 w-3.5" />
+                                Duplikat
+                              </SubmitButton>
+                            </form>
                             <form action={toggleProductActiveAction}>
                               <input type="hidden" name="id" value={p.id} />
                               <input type="hidden" name="active" value={p.isActive ? "0" : "1"} />
-                              <SubmitButton
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 px-2 text-xs font-medium"
-                                pendingText="…"
-                              >
+                              <SubmitButton variant="ghost" size="xs" pendingText="…">
                                 {p.isActive ? "Sembunyikan" : "Tampilkan"}
                               </SubmitButton>
                             </form>
@@ -448,13 +437,13 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                               </Link>
                             ) : null}
                           </div>
-                        </td>
-                      </tr>
+                        </AdminTd>
+                      </AdminTr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </AdminTableBody>
+              </AdminTable>
+            </AdminTableShell>
           )}
 
           <AdminPagination

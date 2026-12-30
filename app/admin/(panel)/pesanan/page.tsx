@@ -7,7 +7,19 @@ import { AdminBanner } from "@/components/admin/banner";
 import { AdminTabs } from "@/components/admin/tabs";
 import { AdminPagination } from "@/components/admin/pagination";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
-import { AdminIcon } from "@/components/admin/icons";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import {
+  AdminTableShell,
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTh,
+  AdminTr,
+  AdminTd,
+} from "@/components/admin/table";
+import { AdminSearchInput, toolbarCls, toolbarSubmitCls, toolbarResetCls } from "@/components/admin/toolbar";
+import { fieldSelectCls } from "@/components/admin/form-fields";
 
 // Daftar pesanan membaca DB — blocking render.
 export const instant = false;
@@ -163,22 +175,15 @@ export default async function AdminPesananPage({ searchParams }: Props) {
     return `/api/admin/ekspor-pesanan${s ? `?${s}` : ""}`;
   })();
 
-  const selectCls =
-    "h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-sm text-neutral-700 outline-none focus:border-shopee";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
         title="Pesanan"
         description="Kelola pesanan masuk — konfirmasi desain, produksi, kirim, hingga klaim."
         actions={
-          <Link
-            href={exportHref}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-          >
-            <AdminIcon name="download" className="h-4 w-4" />
+          <AdminButtonLink href={exportHref} icon="download">
             Ekspor CSV
-          </Link>
+          </AdminButtonLink>
         }
       />
 
@@ -186,14 +191,12 @@ export default async function AdminPesananPage({ searchParams }: Props) {
 
       <AdminTabs tabs={tabs} />
 
-      <form className="flex flex-wrap items-center gap-2">
+      <form className={toolbarCls}>
         {status !== "semua" ? <input type="hidden" name="status" value={status} /> : null}
-        <input
-          name="q"
+        <AdminSearchInput
           defaultValue={q}
           placeholder="No. pesanan / resi / nama / WA…"
-          aria-label="Cari pesanan"
-          className="h-9 w-56 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-shopee"
+          ariaLabel="Cari pesanan"
         />
         <label className="flex items-center gap-1.5 text-xs text-neutral-500">
           Dari
@@ -202,7 +205,7 @@ export default async function AdminPesananPage({ searchParams }: Props) {
             name="dari"
             defaultValue={sp.dari ?? ""}
             aria-label="Tanggal mulai"
-            className={selectCls}
+            className={fieldSelectCls}
           />
         </label>
         <label className="flex items-center gap-1.5 text-xs text-neutral-500">
@@ -212,17 +215,14 @@ export default async function AdminPesananPage({ searchParams }: Props) {
             name="sampai"
             defaultValue={sp.sampai ?? ""}
             aria-label="Tanggal akhir"
-            className={selectCls}
+            className={fieldSelectCls}
           />
         </label>
-        <button
-          type="submit"
-          className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-        >
+        <button type="submit" className={toolbarSubmitCls}>
           Terapkan
         </button>
         {q || sp.dari || sp.sampai || status !== "semua" ? (
-          <Link href="/admin/pesanan" className="text-xs font-medium text-neutral-400 hover:text-shopee">
+          <Link href="/admin/pesanan" className={toolbarResetCls}>
             Reset
           </Link>
         ) : null}
@@ -233,47 +233,43 @@ export default async function AdminPesananPage({ searchParams }: Props) {
           Database belum terhubung — jalankan <code className="rounded bg-amber-100 px-1">npm run db:push</code>.
         </AdminBanner>
       ) : orders.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center">
-          <p className="text-sm text-neutral-500">Tidak ada pesanan pada filter ini.</p>
-        </div>
+        <AdminEmptyState title="Tidak ada pesanan pada filter ini." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
-          <table className="w-full min-w-[900px] text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 text-left text-[11px] uppercase tracking-wide text-neutral-400">
-                <th className="px-3 py-2.5 font-medium">Pesanan</th>
-                <th className="px-3 py-2.5 font-medium">Pelanggan</th>
-                <th className="px-3 py-2.5 font-medium">Item</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Kirim</th>
-                <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                <th className="px-3 py-2.5 text-right font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
+        <AdminTableShell>
+          <AdminTable minWidth={900}>
+            <AdminTableHead>
+              <AdminTh>Pesanan</AdminTh>
+              <AdminTh>Pelanggan</AdminTh>
+              <AdminTh>Item</AdminTh>
+              <AdminTh>Status</AdminTh>
+              <AdminTh>Kirim</AdminTh>
+              <AdminTh align="right">Total</AdminTh>
+              <AdminTh align="right">Aksi</AdminTh>
+            </AdminTableHead>
+            <AdminTableBody>
               {orders.map((o) => (
-                <tr key={o.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60">
-                  <td className="px-3 py-2.5 align-top">
+                <AdminTr key={o.id}>
+                  <AdminTd className="align-top">
                     <Link href={`/admin/pesanan/${o.id}`} className="font-semibold text-neutral-900 hover:text-shopee">
                       {o.number}
                     </Link>
                     <span className="block text-[11px] text-neutral-400">
                       {o.createdAt.toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
                     </span>
-                  </td>
-                  <td className="px-3 py-2.5 align-top">
+                  </AdminTd>
+                  <AdminTd className="align-top">
                     <p className="text-neutral-800">{o.customer.name}</p>
                     <p className="text-[11px] text-neutral-400">+{o.customer.phone}</p>
-                  </td>
-                  <td className="max-w-64 px-3 py-2.5 align-top text-[11px] text-neutral-500">
+                  </AdminTd>
+                  <AdminTd className="max-w-64 align-top text-[11px] text-neutral-500">
                     {o.items
                       .map((i) => `${i.sku}${i.variantName ? ` (${i.variantName})` : ""} ×${i.qty}`)
                       .join(", ")}
-                  </td>
-                  <td className="px-3 py-2.5 align-top">
+                  </AdminTd>
+                  <AdminTd className="align-top">
                     <OrderStatusBadge status={o.status} />
-                  </td>
-                  <td className="px-3 py-2.5 align-top text-[11px] text-neutral-500">
+                  </AdminTd>
+                  <AdminTd className="align-top text-[11px] text-neutral-500">
                     {o.trackingNumber ? (
                       <>
                         <span className="font-medium text-neutral-700">{o.courierCode ?? "Kurir"}</span>
@@ -282,24 +278,20 @@ export default async function AdminPesananPage({ searchParams }: Props) {
                     ) : (
                       "—"
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right align-top font-semibold text-neutral-900">
+                  </AdminTd>
+                  <AdminTd className="text-right align-top font-semibold text-neutral-900">
                     {formatIDR(String(o.grandTotal))}
-                  </td>
-                  <td className="px-3 py-2.5 text-right align-top">
-                    <Link
-                      href={`/admin/pesanan/${o.id}`}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-                    >
-                      <AdminIcon name="chevron-right" className="h-3.5 w-3.5" />
+                  </AdminTd>
+                  <AdminTd className="text-right align-top">
+                    <AdminButtonLink href={`/admin/pesanan/${o.id}`} size="xs" icon="chevron-right">
                       Detail
-                    </Link>
-                  </td>
-                </tr>
+                    </AdminButtonLink>
+                  </AdminTd>
+                </AdminTr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </AdminTableBody>
+          </AdminTable>
+        </AdminTableShell>
       )}
 
       {!dbError ? (

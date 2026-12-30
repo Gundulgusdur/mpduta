@@ -57,14 +57,14 @@ export default async function AdminBundleEditPage({ params, searchParams }: Prop
   if (!bundle) notFound();
 
   return (
-    <div>
+    <div className="space-y-4">
       <AdminPageHeader
         title={bundle.name}
         description="Sunting isi dan harga paket."
         back={{ href: "/admin/bundle", label: "Daftar bundle" }}
       />
       {galat ? (
-        <AdminBanner tone="error" className="mb-4">
+        <AdminBanner tone="error">
           {galat === "item"
             ? "Tambahkan minimal satu produk dalam paket."
             : "Gagal menyimpan bundle — coba lagi."}

@@ -3,7 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/format";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
+import { AdminCard } from "@/components/admin/card";
 import { AdminIcon } from "@/components/admin/icons";
+import { toolbarSubmitCls } from "@/components/admin/toolbar";
+import { cn } from "@/lib/utils";
 
 // Pencarian membaca DB — blocking render.
 export const instant = false;
@@ -80,11 +83,10 @@ export default async function AdminCariPage({ searchParams }: Props) {
     }
   }
 
-  const sectionCls = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
   const rowCls = "flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-neutral-50";
 
   return (
-    <div>
+    <div className="space-y-4">
       <AdminPageHeader
         title="Pencarian"
         description={q ? `Hasil untuk “${q}”` : "Cari nomor pesanan, resi, nama/WA pelanggan, nama/SKU produk."}
@@ -93,7 +95,7 @@ export default async function AdminCariPage({ searchParams }: Props) {
       <form
         action="/admin/cari"
         method="get"
-        className="mb-4 flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-1.5"
+        className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-1.5"
       >
         <AdminIcon name="search" className="ml-1.5 h-4 w-4 shrink-0 text-neutral-400" />
         <input
@@ -104,24 +106,26 @@ export default async function AdminCariPage({ searchParams }: Props) {
           aria-label="Kata kunci pencarian"
           className="h-9 w-full min-w-0 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
         />
-        <button
-          type="submit"
-          className="h-9 shrink-0 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-        >
+        <button type="submit" className={cn(toolbarSubmitCls, "shrink-0")}>
           Cari
         </button>
       </form>
 
       {dbError ? (
-        <p className={sectionCls + " text-sm text-neutral-500"}>Database belum terhubung.</p>
+        <AdminCard className="text-sm text-neutral-500">Database belum terhubung.</AdminCard>
       ) : !q ? null : (
         <div className="grid gap-4 lg:grid-cols-3">
-          <section className={sectionCls}>
-            <h2 className="mb-2 text-sm font-semibold text-neutral-900">
-              Pesanan <span className="font-normal text-neutral-400">({orders.length})</span>
-            </h2>
+          <AdminCard
+            header={{
+              title: (
+                <>
+                  Pesanan <span className="font-normal text-neutral-400">({orders.length})</span>
+                </>
+              ),
+            }}
+          >
             {orders.length === 0 ? (
-              <p className="py-3 text-sm text-neutral-400">Tidak ada pesanan cocok.</p>
+              <p className="px-4 py-8 text-center text-sm text-neutral-400">Tidak ada pesanan cocok.</p>
             ) : (
               <ul className="divide-y divide-neutral-100">
                 {orders.map((o) => (
@@ -144,14 +148,19 @@ export default async function AdminCariPage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
 
-          <section className={sectionCls}>
-            <h2 className="mb-2 text-sm font-semibold text-neutral-900">
-              Produk <span className="font-normal text-neutral-400">({products.length})</span>
-            </h2>
+          <AdminCard
+            header={{
+              title: (
+                <>
+                  Produk <span className="font-normal text-neutral-400">({products.length})</span>
+                </>
+              ),
+            }}
+          >
             {products.length === 0 ? (
-              <p className="py-3 text-sm text-neutral-400">Tidak ada produk cocok.</p>
+              <p className="px-4 py-8 text-center text-sm text-neutral-400">Tidak ada produk cocok.</p>
             ) : (
               <ul className="divide-y divide-neutral-100">
                 {products.map((p) => (
@@ -174,14 +183,19 @@ export default async function AdminCariPage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
 
-          <section className={sectionCls}>
-            <h2 className="mb-2 text-sm font-semibold text-neutral-900">
-              Pelanggan <span className="font-normal text-neutral-400">({customers.length})</span>
-            </h2>
+          <AdminCard
+            header={{
+              title: (
+                <>
+                  Pelanggan <span className="font-normal text-neutral-400">({customers.length})</span>
+                </>
+              ),
+            }}
+          >
             {customers.length === 0 ? (
-              <p className="py-3 text-sm text-neutral-400">Tidak ada pelanggan cocok.</p>
+              <p className="px-4 py-8 text-center text-sm text-neutral-400">Tidak ada pelanggan cocok.</p>
             ) : (
               <ul className="divide-y divide-neutral-100">
                 {customers.map((c) => (
@@ -197,7 +211,7 @@ export default async function AdminCariPage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
         </div>
       )}
     </div>

@@ -6,8 +6,10 @@ import {
 import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
+import { fieldInputCls } from "@/components/admin/form-fields";
 import { cn } from "@/lib/utils";
 
 // Daftar kategori membaca DB — blocking render.
@@ -52,39 +54,41 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
     dbError = true;
   }
 
-  const inputCls =
-    "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-
   return (
-    <div>
+    <div className="space-y-4">
       <AdminPageHeader
         title="Kategori Produk"
         description="Kelompokkan produk agar mudah dicari pembeli di beranda toko."
       />
 
-      {pesan ? <AdminBanner tone="success" className="mb-4">{pesan}</AdminBanner> : null}
+      {pesan ? <AdminBanner tone="success">{pesan}</AdminBanner> : null}
       {galat ? (
-        <AdminBanner tone="error" className="mb-4">
+        <AdminBanner tone="error">
           {GALAT[galat] ?? "Aksi gagal — coba lagi."}
         </AdminBanner>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <section className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
-          <div className="border-b border-neutral-100 px-4 py-3">
-            <h2 className="text-sm font-semibold text-neutral-900">
-              Semua Kategori{" "}
-              <span className="font-normal text-neutral-400">({categories.length})</span>
-            </h2>
-            <p className="text-xs text-neutral-400">
-              Ubah nama langsung di kolom lalu klik Simpan. Slug URL tidak berubah. Kolom{" "}
-              <strong>Tampil</strong> &amp; <strong>prioritas</strong> mengatur kategori yang muncul
-              di beranda (angka besar tampil lebih dulu).
-            </p>
-          </div>
-
+        <AdminCard
+          header={{
+            title: (
+              <>
+                Semua Kategori{" "}
+                <span className="font-normal text-neutral-400">({categories.length})</span>
+              </>
+            ),
+            description: (
+              <>
+                Ubah nama langsung di kolom lalu klik Simpan. Slug URL tidak berubah. Kolom{" "}
+                <strong>Tampil</strong> &amp; <strong>prioritas</strong> mengatur kategori yang muncul
+                di beranda (angka besar tampil lebih dulu).
+              </>
+            ),
+          }}
+          padded={false}
+        >
           {dbError ? (
-            <p className="px-4 py-8 text-center text-sm text-neutral-500">
+            <p className="px-4 py-8 text-center text-sm text-neutral-400">
               Database belum terhubung.
             </p>
           ) : categories.length === 0 ? (
@@ -156,25 +160,26 @@ export default async function AdminKategoriPage({ searchParams }: Props) {
               ))}
             </ul>
           )}
-        </section>
+        </AdminCard>
 
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4">
-          <h2 className="text-sm font-semibold text-neutral-900">Tambah Kategori</h2>
-          <p className="mt-0.5 text-xs text-neutral-400">Slug dibuat otomatis dari nama.</p>
-          <form action={createCategoryAction} className="mt-3 space-y-2.5">
+        <AdminCard
+          header={{ title: "Tambah Kategori", description: "Slug dibuat otomatis dari nama." }}
+          bodyClassName="sm:p-4"
+        >
+          <form action={createCategoryAction} className="space-y-2.5">
             <input
               name="name"
               required
               placeholder="Mis. Cup Plastik"
               aria-label="Nama kategori baru"
-              className={inputCls}
+              className={fieldInputCls}
             />
             <SubmitButton className="w-full" pendingText="Menambahkan…">
               <AdminIcon name="plus" className="h-4 w-4" />
               Tambah Kategori
             </SubmitButton>
           </form>
-        </section>
+        </AdminCard>
       </div>
     </div>
   );

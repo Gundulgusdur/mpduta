@@ -5,7 +5,11 @@ import { formatIDR, ORDER_STATUS_LABEL, paymentMethodLabel } from "@/lib/format"
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { StatCard } from "@/components/admin/stat-card";
-import { AdminIcon } from "@/components/admin/icons";
+import { AdminCard } from "@/components/admin/card";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminProgressList } from "@/components/admin/progress-list";
+import { toolbarCls, toolbarSubmitCls } from "@/components/admin/toolbar";
+import { fieldSelectCls } from "@/components/admin/form-fields";
 import { cn } from "@/lib/utils";
 
 // Laporan membaca agregat DB — blocking render.
@@ -145,22 +149,15 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
     return `/api/admin/ekspor-laporan?${params.toString()}`;
   })();
 
-  const selectCls =
-    "h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-sm text-neutral-700 outline-none focus:border-shopee";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
         title="Laporan"
         description={`Periode ${start.toLocaleDateString("id-ID", { dateStyle: "medium" })} – ${rangeEnd.toLocaleDateString("id-ID", { dateStyle: "medium" })}`}
         actions={
-          <Link
-            href={exportHref}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-          >
-            <AdminIcon name="download" className="h-4 w-4" />
+          <AdminButtonLink href={exportHref} icon="download">
             Ekspor CSV
-          </Link>
+          </AdminButtonLink>
         }
       />
 
@@ -168,7 +165,7 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
         <AdminBanner tone="warning">Database belum terhubung — laporan belum bisa dihitung.</AdminBanner>
       ) : null}
 
-      <form className="flex flex-wrap items-center gap-2">
+      <form className={toolbarCls}>
         {PERIODES.map((p) => (
           <Link
             key={p.key}
@@ -187,16 +184,13 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
           <>
             <label className="flex items-center gap-1.5 text-xs text-neutral-500">
               Dari
-              <input type="date" name="dari" defaultValue={sp.dari ?? ""} className={selectCls} />
+              <input type="date" name="dari" defaultValue={sp.dari ?? ""} className={fieldSelectCls} />
             </label>
             <label className="flex items-center gap-1.5 text-xs text-neutral-500">
               s.d.
-              <input type="date" name="sampai" defaultValue={sp.sampai ?? ""} className={selectCls} />
+              <input type="date" name="sampai" defaultValue={sp.sampai ?? ""} className={fieldSelectCls} />
             </label>
-            <button
-              type="submit"
-              className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-            >
+            <button type="submit" className={toolbarSubmitCls}>
               Terapkan
             </button>
           </>
@@ -235,46 +229,29 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {/* Produk terlaris */}
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-neutral-900">Produk Terlaris</h2>
-          <p className="text-xs text-neutral-400">Berdasarkan omzet periode ini</p>
+        <AdminCard header={{ title: "Produk Terlaris", description: "Berdasarkan omzet periode ini" }}>
           {topProducts.length === 0 ? (
-            <p className="py-8 text-center text-sm text-neutral-400">Belum ada penjualan.</p>
+            <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada penjualan.</p>
           ) : (
-            <ul className="mt-3 space-y-2.5">
-              {topProducts.map((t) => (
-                <li key={t.name} className="text-[13px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="line-clamp-1 text-neutral-800">{t.name}</span>
-                    <span className="shrink-0 font-semibold text-neutral-900">
-                      {formatIDR(t.revenue)}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                      <span
-                        className="block h-full rounded-full bg-shopee"
-                        style={{ width: `${Math.max(3, (t.revenue / maxTop) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="w-16 shrink-0 text-right text-[11px] text-neutral-400">
-                      {t.qty} pcs
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <AdminProgressList
+              items={topProducts.map((t) => ({
+                key: t.name,
+                label: t.name,
+                value: formatIDR(t.revenue),
+                ratio: t.revenue / maxTop,
+                footnote: `${t.qty} pcs`,
+              }))}
+            />
           )}
-        </section>
+        </AdminCard>
 
         {/* Metode pembayaran & status */}
-        <section className="space-y-4">
-          <div className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-neutral-900">Metode Pembayaran</h2>
+        <div className="space-y-4">
+          <AdminCard header={{ title: "Metode Pembayaran" }}>
             {payMethods.length === 0 ? (
-              <p className="py-6 text-center text-sm text-neutral-400">Belum ada pembayaran masuk.</p>
+              <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada pembayaran masuk.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-neutral-100 text-[13px]">
+              <ul className="divide-y divide-neutral-100 text-[13px]">
                 {payMethods.map((p) => (
                   <li key={p.method} className="flex items-center justify-between gap-2 py-2">
                     <span className="text-neutral-700">{paymentMethodLabel(p.method)}</span>
@@ -286,39 +263,29 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
-          </div>
+          </AdminCard>
 
-          <div className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-neutral-900">Sebaran Status Pesanan</h2>
+          <AdminCard header={{ title: "Sebaran Status Pesanan" }}>
             {statusRows.length === 0 ? (
-              <p className="py-6 text-center text-sm text-neutral-400">Belum ada pesanan.</p>
+              <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada pesanan.</p>
             ) : (
-              <ul className="mt-3 space-y-2">
-                {statusRows.map((s) => (
-                  <li key={s.status} className="text-[13px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-neutral-700">{ORDER_STATUS_LABEL[s.status] ?? s.status}</span>
-                      <span className="font-semibold text-neutral-900">{s.count}</span>
-                    </div>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                      <span
-                        className="block h-full rounded-full bg-neutral-400"
-                        style={{ width: `${Math.max(3, (s.count / maxStatus) * 100)}%` }}
-                      />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <AdminProgressList
+                items={statusRows.map((s) => ({
+                  key: s.status,
+                  label: ORDER_STATUS_LABEL[s.status] ?? s.status,
+                  value: s.count,
+                  ratio: s.count / maxStatus,
+                }))}
+                barClassName="bg-neutral-400"
+              />
             )}
-          </div>
-        </section>
+          </AdminCard>
+        </div>
       </div>
 
       {couriers.length > 0 ? (
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-neutral-900">Kurir Terpakai</h2>
-          <p className="text-xs text-neutral-400">Pesanan yang sudah diisi kurir/resi</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+        <AdminCard header={{ title: "Kurir Terpakai", description: "Pesanan yang sudah diisi kurir/resi" }}>
+          <div className="flex flex-wrap gap-2">
             {couriers.map((c) => (
               <span
                 key={c.courier}
@@ -331,7 +298,7 @@ export default async function AdminLaporanPage({ searchParams }: Props) {
               </span>
             ))}
           </div>
-        </section>
+        </AdminCard>
       ) : null}
     </div>
   );

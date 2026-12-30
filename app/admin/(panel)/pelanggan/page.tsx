@@ -8,6 +8,18 @@ import { AdminPagination } from "@/components/admin/pagination";
 import { AdminTabs } from "@/components/admin/tabs";
 import { Badge } from "@/components/ui/badge";
 import { AdminIcon } from "@/components/admin/icons";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import {
+  AdminTableShell,
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTh,
+  AdminTr,
+  AdminTd,
+} from "@/components/admin/table";
+import { AdminSearchInput, toolbarCls, toolbarSubmitCls, toolbarResetCls } from "@/components/admin/toolbar";
 import { LOYALTY_TIER_LABEL, loyaltyTier } from "@/lib/loyalty";
 
 // Daftar pelanggan membaca DB — blocking render.
@@ -136,23 +148,14 @@ export default async function AdminPelangganPage({ searchParams }: Props) {
         }))}
       />
 
-      <form className="flex flex-wrap items-center gap-2">
+      <form className={toolbarCls}>
         {segmen !== "semua" ? <input type="hidden" name="segmen" value={segmen} /> : null}
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Cari nama / nomor WA…"
-          aria-label="Cari pelanggan"
-          className="h-9 w-56 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-shopee"
-        />
-        <button
-          type="submit"
-          className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-        >
+        <AdminSearchInput defaultValue={q} placeholder="Cari nama / nomor WA…" ariaLabel="Cari pelanggan" />
+        <button type="submit" className={toolbarSubmitCls}>
           Cari
         </button>
         {q || segmen !== "semua" ? (
-          <Link href="/admin/pelanggan" className="text-xs font-medium text-neutral-400 hover:text-shopee">
+          <Link href="/admin/pelanggan" className={toolbarResetCls}>
             Reset
           </Link>
         ) : null}
@@ -161,52 +164,50 @@ export default async function AdminPelangganPage({ searchParams }: Props) {
       {dbError ? (
         <AdminBanner tone="warning">Database belum terhubung — daftar pelanggan belum bisa dimuat.</AdminBanner>
       ) : visible.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center">
-          <p className="text-sm text-neutral-500">
-            {segmen === "semua"
+        <AdminEmptyState
+          title={
+            segmen === "semua"
               ? "Belum ada pelanggan — data muncul otomatis saat ada pesanan masuk."
-              : "Tidak ada pelanggan pada segmen ini."}
-          </p>
-        </div>
+              : "Tidak ada pelanggan pada segmen ini."
+          }
+        />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 text-left text-[11px] uppercase tracking-wide text-neutral-400">
-                <th className="px-3 py-2.5 font-medium">Pelanggan</th>
-                <th className="px-3 py-2.5 font-medium">Order</th>
-                <th className="px-3 py-2.5 text-right font-medium">Total Belanja</th>
-                <th className="px-3 py-2.5 font-medium">Order Terakhir</th>
-                <th className="px-3 py-2.5 font-medium">Segmen</th>
-                <th className="px-3 py-2.5 text-right font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
+        <AdminTableShell>
+          <AdminTable minWidth={760}>
+            <AdminTableHead>
+              <AdminTh>Pelanggan</AdminTh>
+              <AdminTh>Order</AdminTh>
+              <AdminTh align="right">Total Belanja</AdminTh>
+              <AdminTh>Order Terakhir</AdminTh>
+              <AdminTh>Segmen</AdminTh>
+              <AdminTh align="right">Aksi</AdminTh>
+            </AdminTableHead>
+            <AdminTableBody>
               {visible.map((c) => (
-                <tr key={c.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/60">
-                  <td className="px-3 py-2.5">
+                <AdminTr key={c.id}>
+                  <AdminTd>
                     <Link href={`/admin/pelanggan/${c.id}`} className="font-medium text-neutral-900 hover:text-shopee">
                       {c.name}
                     </Link>
                     <span className="block font-mono text-[11px] text-neutral-400">+{c.phone}</span>
-                  </td>
-                  <td className="px-3 py-2.5 text-neutral-700">{c._count.orders}</td>
-                  <td className="px-3 py-2.5 text-right font-semibold text-neutral-900">
+                  </AdminTd>
+                  <AdminTd className="text-neutral-700">{c._count.orders}</AdminTd>
+                  <AdminTd className="text-right font-semibold text-neutral-900">
                     {formatIDR(c.spend)}
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-neutral-500">
+                  </AdminTd>
+                  <AdminTd className="text-xs text-neutral-500">
                     {c.orders[0]
                       ? c.orders[0].createdAt.toLocaleDateString("id-ID", { dateStyle: "medium" })
                       : "—"}
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </AdminTd>
+                  <AdminTd>
                     <Badge
                       variant={c.segmen === "loyal" ? "success" : c.segmen === "repeat" ? "info" : "muted"}
                     >
                       {SEGMENT_LABEL[c.segmen]}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
+                  </AdminTd>
+                  <AdminTd>
                     <div className="flex items-center justify-end gap-1">
                       <a
                         href={`https://wa.me/${c.phone}`}
@@ -218,20 +219,16 @@ export default async function AdminPelangganPage({ searchParams }: Props) {
                       >
                         <AdminIcon name="chat" className="h-3.5 w-3.5" />
                       </a>
-                      <Link
-                        href={`/admin/pelanggan/${c.id}`}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-                      >
+                      <AdminButtonLink href={`/admin/pelanggan/${c.id}`} size="xs" iconRight="chevron-right">
                         Detail
-                        <AdminIcon name="chevron-right" className="h-3.5 w-3.5" />
-                      </Link>
+                      </AdminButtonLink>
                     </div>
-                  </td>
-                </tr>
+                  </AdminTd>
+                </AdminTr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </AdminTableBody>
+          </AdminTable>
+        </AdminTableShell>
       )}
 
       {!dbError ? (

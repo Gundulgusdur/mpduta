@@ -10,6 +10,9 @@ import {
 import { getStoreProfile } from "@/lib/admin/settings";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
+import { AdminActionBar } from "@/components/admin/action-bar";
+import { fieldInputCls, fieldLabelCls, fieldTextareaCls } from "@/components/admin/form-fields";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
 import { Badge } from "@/components/ui/badge";
@@ -25,10 +28,6 @@ const GALAT: Record<string, string> = {
   data: "Nama layanan & kurir wajib diisi.",
   simpan: "Gagal menyimpan layanan — coba lagi.",
 };
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 export default async function AdminPengirimanPage({ searchParams }: Props) {
   const { pesan, galat } = await searchParams;
@@ -90,22 +89,23 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
       ) : null}
 
       {/* Layanan kurir */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3.5">
-          <div>
-            <h2 className="text-sm font-semibold text-neutral-900">
+      <AdminCard
+        header={{
+          title: (
+            <>
               Layanan Pengiriman{" "}
               <span className="font-normal text-neutral-400">({methods.length})</span>
-            </h2>
-            <p className="text-xs text-neutral-400">
-              Urutan sesuai &quot;urutan tampil&quot; — terkecil dulu di checkout.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-shopee-light px-2.5 py-1 text-[11px] font-medium text-shopee">
-            Tarif flat manual (belum terhubung API kurir)
-          </span>
-        </div>
-
+            </>
+          ),
+          description: 'Urutan sesuai "urutan tampil" — terkecil dulu di checkout.',
+          actions: (
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-shopee-light px-2.5 py-1 text-[11px] font-medium text-shopee">
+              Tarif flat manual (belum terhubung API kurir)
+            </span>
+          ),
+        }}
+        padded={false}
+      >
         {methods.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-neutral-400">
             Belum ada layanan — tambahkan di bawah, lalu pembeli bisa memilih kurir saat checkout.
@@ -142,7 +142,7 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <form action={toggleShippingMethodAction}>
                     <input type="hidden" name="id" value={m.id} />
-                    <SubmitButton variant="outline" size="sm" className="h-7 px-2 text-xs" pendingText="…">
+                    <SubmitButton variant="outline" size="xs" pendingText="…">
                       {m.isActive ? "Nonaktifkan" : "Aktifkan"}
                     </SubmitButton>
                   </form>
@@ -157,40 +157,40 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
                     >
                       <input type="hidden" name="id" value={m.id} />
                       <div className="sm:col-span-2">
-                        <label className={labelCls}>Nama layanan</label>
-                        <input name="name" defaultValue={m.name} required className={inputCls} />
+                        <label className={fieldLabelCls}>Nama layanan</label>
+                        <input name="name" defaultValue={m.name} required className={fieldInputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Kurir</label>
-                        <input name="courier" defaultValue={m.courier} required className={inputCls} placeholder="JNE / J&T / GoSend…" />
+                        <label className={fieldLabelCls}>Kurir</label>
+                        <input name="courier" defaultValue={m.courier} required className={fieldInputCls} placeholder="JNE / J&T / GoSend…" />
                       </div>
                       <div>
-                        <label className={labelCls}>Layanan</label>
-                        <input name="service" defaultValue={m.service ?? ""} className={inputCls} placeholder="REG / EZ / Instan…" />
+                        <label className={fieldLabelCls}>Layanan</label>
+                        <input name="service" defaultValue={m.service ?? ""} className={fieldInputCls} placeholder="REG / EZ / Instan…" />
                       </div>
                       <div>
-                        <label className={labelCls}>Kode (unik)</label>
-                        <input name="code" defaultValue={m.code} className={`${inputCls} font-mono`} />
+                        <label className={fieldLabelCls}>Kode (unik)</label>
+                        <input name="code" defaultValue={m.code} className={`${fieldInputCls} font-mono`} />
                       </div>
                       <div>
-                        <label className={labelCls}>Tarif (Rp)</label>
-                        <input name="flatCost" type="number" min={0} step={1} defaultValue={Number(m.flatCost)} className={inputCls} />
+                        <label className={fieldLabelCls}>Tarif (Rp)</label>
+                        <input name="flatCost" type="number" min={0} step={1} defaultValue={Number(m.flatCost)} className={fieldInputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Estimasi min (hari)</label>
-                        <input name="etaMinDays" type="number" min={0} defaultValue={m.etaMinDays ?? ""} className={inputCls} />
+                        <label className={fieldLabelCls}>Estimasi min (hari)</label>
+                        <input name="etaMinDays" type="number" min={0} defaultValue={m.etaMinDays ?? ""} className={fieldInputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Estimasi maks (hari)</label>
-                        <input name="etaMaxDays" type="number" min={0} defaultValue={m.etaMaxDays ?? ""} className={inputCls} />
+                        <label className={fieldLabelCls}>Estimasi maks (hari)</label>
+                        <input name="etaMaxDays" type="number" min={0} defaultValue={m.etaMaxDays ?? ""} className={fieldInputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Urutan tampil</label>
-                        <input name="sortOrder" type="number" min={0} defaultValue={m.sortOrder} className={inputCls} />
+                        <label className={fieldLabelCls}>Urutan tampil</label>
+                        <input name="sortOrder" type="number" min={0} defaultValue={m.sortOrder} className={fieldInputCls} />
                       </div>
                       <div>
-                        <label className={labelCls}>Keterangan (opsional)</label>
-                        <input name="description" defaultValue={m.description ?? ""} className={inputCls} />
+                        <label className={fieldLabelCls}>Keterangan (opsional)</label>
+                        <input name="description" defaultValue={m.description ?? ""} className={fieldInputCls} />
                       </div>
                       <label className="flex items-center gap-2 text-xs text-neutral-700 sm:col-span-2">
                         <input
@@ -212,8 +212,7 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
                     <input type="hidden" name="id" value={m.id} />
                     <SubmitButton
                       variant="danger"
-                      size="sm"
-                      className="h-7 px-2 text-xs"
+                      size="xs"
                       confirm={`Hapus layanan "${m.name}"?`}
                       pendingText="…"
                     >
@@ -225,115 +224,124 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
             ))}
           </ul>
         )}
-      </section>
+      </AdminCard>
 
       {/* Tambah layanan */}
-      <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-neutral-900">Tambah Layanan Pengiriman</h2>
-        <p className="mt-0.5 text-xs text-neutral-400">
-          Contoh: JNE REG (flat Rp18.000, 2–4 hari), J&T EZ, SiCepat BEST, GoSend Instant, Ambil Sendiri (0).
-        </p>
-        <form action={saveShippingMethodAction} className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className={labelCls} htmlFor="newName">Nama layanan *</label>
-            <input id="newName" name="name" required placeholder="JNE REG" className={inputCls} />
+      <AdminCard
+        header={{
+          title: "Tambah Layanan Pengiriman",
+          description:
+            "Contoh: JNE REG (flat Rp18.000, 2–4 hari), J&T EZ, SiCepat BEST, GoSend Instant, Ambil Sendiri (0).",
+        }}
+      >
+        <form action={saveShippingMethodAction}>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className={fieldLabelCls} htmlFor="newName">Nama layanan *</label>
+              <input id="newName" name="name" required placeholder="JNE REG" className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newCourier">Kurir *</label>
+              <input id="newCourier" name="courier" required placeholder="JNE" className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newService">Layanan</label>
+              <input id="newService" name="service" placeholder="REG" className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newCost">Tarif (Rp) *</label>
+              <input id="newCost" name="flatCost" type="number" min={0} step={1} required defaultValue={0} className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newEtaMin">Estimasi min (hari)</label>
+              <input id="newEtaMin" name="etaMinDays" type="number" min={0} placeholder="2" className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newEtaMax">Estimasi maks (hari)</label>
+              <input id="newEtaMax" name="etaMaxDays" type="number" min={0} placeholder="4" className={fieldInputCls} />
+            </div>
+            <div>
+              <label className={fieldLabelCls} htmlFor="newSort">Urutan tampil</label>
+              <input id="newSort" name="sortOrder" type="number" min={0} defaultValue={methods.length + 1} className={fieldInputCls} />
+            </div>
+            <div className="flex items-end">
+              <label className="flex items-center gap-2 text-xs text-neutral-700">
+                <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4 accent-[#d9480f]" />
+                Aktif
+              </label>
+            </div>
+            <div className="sm:col-span-2">
+              <label className={fieldLabelCls} htmlFor="newDesc">Keterangan (opsional)</label>
+              <input id="newDesc" name="description" placeholder="Mis. dikirim dari gudang Cibinong" className={fieldInputCls} />
+            </div>
           </div>
-          <div>
-            <label className={labelCls} htmlFor="newCourier">Kurir *</label>
-            <input id="newCourier" name="courier" required placeholder="JNE" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="newService">Layanan</label>
-            <input id="newService" name="service" placeholder="REG" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="newCost">Tarif (Rp) *</label>
-            <input id="newCost" name="flatCost" type="number" min={0} step={1} required defaultValue={0} className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="newEtaMin">Estimasi min (hari)</label>
-            <input id="newEtaMin" name="etaMinDays" type="number" min={0} placeholder="2" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="newEtaMax">Estimasi maks (hari)</label>
-            <input id="newEtaMax" name="etaMaxDays" type="number" min={0} placeholder="4" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="newSort">Urutan tampil</label>
-            <input id="newSort" name="sortOrder" type="number" min={0} defaultValue={methods.length + 1} className={inputCls} />
-          </div>
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 text-xs text-neutral-700">
-              <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4 accent-[#d9480f]" />
-              Aktif
-            </label>
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls} htmlFor="newDesc">Keterangan (opsional)</label>
-            <input id="newDesc" name="description" placeholder="Mis. dikirim dari gudang Cibinong" className={inputCls} />
-          </div>
-          <div className="flex items-end sm:col-span-2">
+          <AdminActionBar className="mx-0 lg:mx-0 sm:px-5 lg:px-5">
             <SubmitButton pendingText="Menyimpan…">
               <AdminIcon name="plus" className="h-4 w-4" />
               Tambah Layanan
             </SubmitButton>
-          </div>
+          </AdminActionBar>
         </form>
-      </section>
+      </AdminCard>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {/* Alamat asal toko */}
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-neutral-900">Alamat Asal Toko (Pengirim)</h2>
-          <p className="mt-0.5 text-xs text-neutral-400">
-            Dipakai di label pengiriman & faktur. Sama dengan Profil Toko.
-          </p>
-          <form action={saveStoreOriginAction} className="mt-3 grid gap-2.5 sm:grid-cols-2">
-            <div>
-              <label className={labelCls} htmlFor="pic">Nama PIC</label>
-              <input id="pic" name="pic" defaultValue={profile.address.pic} placeholder="mis. Duta" className={inputCls} />
+        <AdminCard
+          header={{
+            title: "Alamat Asal Toko (Pengirim)",
+            description: "Dipakai di label pengiriman & faktur. Sama dengan Profil Toko.",
+          }}
+        >
+          <form action={saveStoreOriginAction}>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className={fieldLabelCls} htmlFor="pic">Nama PIC</label>
+                <input id="pic" name="pic" defaultValue={profile.address.pic} placeholder="mis. Duta" className={fieldInputCls} />
+              </div>
+              <div>
+                <label className={fieldLabelCls} htmlFor="originPhone">Telepon/WA PIC</label>
+                <input id="originPhone" name="phone" inputMode="tel" defaultValue={profile.address.phone} placeholder="08xxxxxxxxxx" className={fieldInputCls} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={fieldLabelCls} htmlFor="line1">Alamat</label>
+                <textarea id="line1" name="line1" rows={2} defaultValue={profile.address.line1} className={fieldTextareaCls} placeholder="Jalan, gang, nomor building…" />
+              </div>
+              <div>
+                <label className={fieldLabelCls} htmlFor="district">Kecamatan</label>
+                <input id="district" name="district" defaultValue={profile.address.district} className={fieldInputCls} />
+              </div>
+              <div>
+                <label className={fieldLabelCls} htmlFor="city">Kabupaten/Kota</label>
+                <input id="city" name="city" defaultValue={profile.address.city} className={fieldInputCls} />
+              </div>
+              <div>
+                <label className={fieldLabelCls} htmlFor="province">Provinsi</label>
+                <input id="province" name="province" defaultValue={profile.address.province} className={fieldInputCls} />
+              </div>
+              <div>
+                <label className={fieldLabelCls} htmlFor="postalCode">Kode pos</label>
+                <input id="postalCode" name="postalCode" inputMode="numeric" defaultValue={profile.address.postalCode} className={fieldInputCls} />
+              </div>
             </div>
-            <div>
-              <label className={labelCls} htmlFor="originPhone">Telepon/WA PIC</label>
-              <input id="originPhone" name="phone" inputMode="tel" defaultValue={profile.address.phone} placeholder="08xxxxxxxxxx" className={inputCls} />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={labelCls} htmlFor="line1">Alamat</label>
-              <textarea id="line1" name="line1" rows={2} defaultValue={profile.address.line1} className="min-h-14 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15" placeholder="Jalan, gang, nomor building…" />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="district">Kecamatan</label>
-              <input id="district" name="district" defaultValue={profile.address.district} className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="city">Kabupaten/Kota</label>
-              <input id="city" name="city" defaultValue={profile.address.city} className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="province">Provinsi</label>
-              <input id="province" name="province" defaultValue={profile.address.province} className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="postalCode">Kode pos</label>
-              <input id="postalCode" name="postalCode" inputMode="numeric" defaultValue={profile.address.postalCode} className={inputCls} />
-            </div>
-            <div className="sm:col-span-2">
+            <AdminActionBar className="mx-0 lg:mx-0 sm:px-5 lg:px-5">
               <SubmitButton variant="outline" pendingText="Menyimpan…">
                 Simpan Alamat Asal
               </SubmitButton>
-            </div>
+            </AdminActionBar>
           </form>
-        </section>
+        </AdminCard>
 
         {/* Aturan ongkir */}
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-neutral-900">Aturan Ongkir</h2>
-          <p className="mt-0.5 text-xs text-neutral-400">
-            Gratis ongkir otomatis saat subtotal memenuhi syarat (dihitung server saat checkout).
-          </p>
-          <form action={saveShippingRulesAction} className="mt-3 space-y-2.5">
+        <AdminCard
+          header={{
+            title: "Aturan Ongkir",
+            description:
+              "Gratis ongkir otomatis saat subtotal memenuhi syarat (dihitung server saat checkout).",
+          }}
+        >
+          <form action={saveShippingRulesAction} className="space-y-2.5">
             <div>
-              <label className={labelCls} htmlFor="freeShippingMin">
+              <label className={fieldLabelCls} htmlFor="freeShippingMin">
                 Gratis ongkir minimal belanja (Rp)
               </label>
               <input
@@ -344,29 +352,31 @@ export default async function AdminPengirimanPage({ searchParams }: Props) {
                 step={1}
                 defaultValue={freeShippingMin ?? ""}
                 placeholder="Kosong = selalu berbayar"
-                className={inputCls}
+                className={fieldInputCls}
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="shippingNote">Catatan pengiriman (tampil di checkout)</label>
+              <label className={fieldLabelCls} htmlFor="shippingNote">Catatan pengiriman (tampil di checkout)</label>
               <textarea
                 id="shippingNote"
                 name="shippingNote"
                 rows={2}
                 defaultValue={shippingNote}
                 placeholder="Mis. Pengiriman dari Cibinong — paket di atas 20 kg memakai 2 dus."
-                className="min-h-14 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+                className={fieldTextareaCls}
               />
             </div>
-            <SubmitButton variant="outline" pendingText="Menyimpan…">
-              Simpan Aturan Ongkir
-            </SubmitButton>
+            <AdminActionBar className="mx-0 lg:mx-0 sm:px-5 lg:px-5">
+              <SubmitButton variant="outline" pendingText="Menyimpan…">
+                Simpan Aturan Ongkir
+              </SubmitButton>
+            </AdminActionBar>
           </form>
           <p className="mt-3 rounded-lg bg-shopee-light px-3 py-2 text-[11px] leading-relaxed text-neutral-600">
             Estimasi (ETA) bersifat informasi — admin tetap mengonfirmasi resi & kurir saat pesanan dikirim dari
             halaman Pesanan.
           </p>
-        </section>
+        </AdminCard>
       </div>
     </div>
   );

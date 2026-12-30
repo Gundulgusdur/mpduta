@@ -5,6 +5,9 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { AdminTabs } from "@/components/admin/tabs";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
+import { AdminCard } from "@/components/admin/card";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import { AdminButtonLink } from "@/components/admin/button-link";
 import { Badge } from "@/components/ui/badge";
 
 // Halaman klaim membaca DB — blocking render.
@@ -87,8 +90,6 @@ export default async function AdminKlaimPage({ searchParams }: Props) {
     dbError = true;
   }
 
-  const section = "rounded-xl border border-neutral-200/80 bg-white";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
@@ -110,17 +111,17 @@ export default async function AdminKlaimPage({ searchParams }: Props) {
       {dbError ? (
         <AdminBanner tone="warning">Database belum terhubung — daftar klaim belum bisa dimuat.</AdminBanner>
       ) : complaints.length === 0 ? (
-        <div className={`${section} p-8 text-center`}>
-          <p className="text-sm text-neutral-500">
-            {tab === "open" || tab === "INFO_REQUESTED"
+        <AdminEmptyState
+          title={
+            tab === "open" || tab === "INFO_REQUESTED"
               ? "Tidak ada klaim yang perlu ditindaklanjuti. 🎉"
-              : "Belum ada klaim pada tab ini."}
-          </p>
-        </div>
+              : "Belum ada klaim pada tab ini."
+          }
+        />
       ) : (
         <div className="space-y-3">
           {complaints.map((c) => (
-            <article key={c.id} className={`${section} p-4`}>
+            <AdminCard key={c.id} padded={false} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -166,24 +167,22 @@ export default async function AdminKlaimPage({ searchParams }: Props) {
               ) : null}
 
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-2.5">
-                <Link
-                  href={`/admin/pesanan/${c.order.id}`}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-                >
+                <AdminButtonLink href={`/admin/pesanan/${c.order.id}`} size="xs">
                   Buka pesanan
-                </Link>
-                <Link
+                </AdminButtonLink>
+                <AdminButtonLink
                   href={`https://wa.me/${c.order.customer.phone}`}
                   target="_blank"
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100"
+                  size="xs"
+                  className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                 >
                   Hubungi via WA
-                </Link>
+                </AdminButtonLink>
                 <span className="ml-auto text-[11px] text-neutral-400">
                   Tangani dari halaman pesanan → bagian Klaim/Komplain.
                 </span>
               </div>
-            </article>
+            </AdminCard>
           ))}
         </div>
       )}

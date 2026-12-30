@@ -31,13 +31,12 @@ export function ImportForm() {
     setBusy(true);
     setError(null);
     try {
-      const body: Record<string, string> = {};
-      if (catalogFile) body.catalog = await catalogFile.text();
-      if (bundleFile) body.bundles = await bundleFile.text();
+      const body = new FormData();
+      if (catalogFile) body.append("catalog", catalogFile);
+      if (bundleFile) body.append("bundles", bundleFile);
       const res = await fetch("/api/import", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body,
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Impor gagal");
@@ -55,21 +54,21 @@ export function ImportForm() {
     <div className="space-y-4">
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
         <div className="space-y-1">
-          <Label htmlFor="catalog">File Katalog CSV (dari ERP)</Label>
+          <Label htmlFor="catalog">File Katalog CSV / Excel (dari ERP)</Label>
           <Input
             id="catalog"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,.xls,text/csv"
             onChange={(e) => setCatalogFile(e.target.files?.[0] ?? null)}
             className="file:mr-3 file:rounded-xl file:border-0 file:bg-shopee-light file:px-2 file:py-1 file:text-shopee"
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="bundles">File Bundling CSV (opsional)</Label>
+          <Label htmlFor="bundles">File Bundling CSV / Excel (opsional)</Label>
           <Input
             id="bundles"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,.xls,text/csv"
             onChange={(e) => setBundleFile(e.target.files?.[0] ?? null)}
             className="file:mr-3 file:rounded-xl file:border-0 file:bg-shopee-light file:px-2 file:py-1 file:text-shopee"
           />

@@ -1,10 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { saveSettingsAction } from "@/lib/admin/actions";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
+import { midtransMode } from "@/lib/midtrans";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
+import { AdminCard } from "@/components/admin/card";
+import { AdminActionBar } from "@/components/admin/action-bar";
+import {
+  fieldInputCls as inputCls,
+  fieldLabelCls as labelCls,
+} from "@/components/admin/form-fields";
 import { Badge } from "@/components/ui/badge";
 
 // Pengaturan membaca DB — blocking render.
@@ -13,12 +20,6 @@ export const instant = false;
 interface Props {
   searchParams: Promise<{ tersimpan?: string }>;
 }
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
-
-const section = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
 
 export default async function AdminPengaturanPage({ searchParams }: Props) {
   const { tersimpan } = await searchParams;
@@ -35,8 +36,7 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
     // DB belum siap — pakai default
   }
 
-  const midtransKey = process.env.MIDTRANS_SERVER_KEY ?? "";
-  const midtransProd = !midtransKey.toUpperCase().includes("FAKE") && midtransKey.length > 10;
+  const gatewayMode = midtransMode();
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "";
   const baseUrlOk = baseUrl.startsWith("https://");
 
@@ -58,8 +58,7 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
 
       <form action={saveSettingsAction} className="space-y-4">
         {/* Biaya & batas bayar */}
-        <section className={section}>
-          <h2 className="mb-3 text-sm font-semibold text-neutral-900">Biaya & Batas Pembayaran</h2>
+        <AdminCard header={{ title: "Biaya & Batas Pembayaran" }}>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className={labelCls} htmlFor="handlingFee">Biaya penanganan (Rp)</label>
@@ -73,7 +72,8 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
                 className={inputCls}
               />
               <p className="mt-1 text-[11px] text-neutral-400">
-                Ditambahkan ke total checkout (biaya gateway & pengemasan).
+                Ditambahkan ke total checkout (biaya gateway & pengemasan) — otomatis Rp0 selama
+                gateway belum production (transfer 0% jadi jalur utama).
               </p>
             </div>
             <div>
@@ -104,14 +104,15 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
               </p>
             </div>
           </div>
-        </section>
+        </AdminCard>
 
         {/* Voucher loyalitas */}
-        <section className={section}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Voucher Pelanggan Loyal</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Voucher otomatis untuk repeat order (terikat nomor WhatsApp).
-          </p>
+        <AdminCard
+          header={{
+            title: "Voucher Pelanggan Loyal",
+            description: "Voucher otomatis untuk repeat order (terikat nomor WhatsApp).",
+          }}
+        >
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input
               type="checkbox"
@@ -199,16 +200,15 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
             Lacak Pesanan begitu syarat tercapai. Checkout memvalidasi kecocokan nomor — kode tidak
             bisa dipakai orang lain.
           </p>
-        </section>
+        </AdminCard>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <AdminActionBar>
           <SubmitButton pendingText="Menyimpan…">Simpan Pengaturan</SubmitButton>
-        </div>
+        </AdminActionBar>
       </form>
 
       {/* Status konfigurasi (read-only, dari env) */}
-      <section className={section}>
-        <h2 className="mb-3 text-sm font-semibold text-neutral-900">Status Integrasi</h2>
+      <AdminCard header={{ title: "Status Integrasi" }}>
         <ul className="divide-y divide-neutral-100 text-[13px]">
           <li className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="flex items-center gap-2 text-neutral-700">
@@ -216,10 +216,12 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
               Midtrans (pembayaran online)
             </span>
             <span className="flex items-center gap-2">
-              {midtransProd ? (
-                <Badge variant="success">Server key aktif</Badge>
+              {gatewayMode === "live" ? (
+                <Badge variant="success">Production aktif</Badge>
+              ) : gatewayMode === "sandbox" ? (
+                <Badge variant="info">Sandbox — mode uji</Badge>
               ) : (
-                <Badge variant="warning">Sandbox / belum diisi</Badge>
+                <Badge variant="warning">Belum diisi</Badge>
               )}
               <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] text-neutral-500">
                 MIDTRANS_SERVER_KEY
@@ -270,7 +272,57 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
           Nilai di atas dibaca dari environment server (Vercel → Settings → Environment Variables) —
           ubah di sana lalu redeploy.
         </p>
-      </section>
+      </AdminCard>
+
+      {/* Checklist aktivasi Midtrans */}
+      <AdminCard
+        header={{
+          title: "Checklist Aktivasi Midtrans",
+          description: (
+            <>
+              Dilakukan setelah pendaftaran Midtrans disetujui — tanpa perubahan kode.
+              {gatewayMode === "live"
+                ? " Status: sudah aktif (production)."
+                : gatewayMode === "sandbox"
+                  ? " Status: mode uji sandbox — selesaikan langkah di bawah untuk produksi."
+                  : " Status: belum ada server key."}
+            </>
+          ),
+        }}
+      >
+        <ol className="list-inside list-decimal space-y-1.5 text-[13px] leading-relaxed text-neutral-600">
+          <li>
+            Salin <strong>Production Server Key</strong> dari dashboard Midtrans
+            (Settings → Access Keys).
+          </li>
+          <li>
+            Vercel → Settings → Environment Variables: isi{" "}
+            <code className="rounded bg-neutral-100 px-1 font-mono text-[11px]">MIDTRANS_SERVER_KEY</code>{" "}
+            dengan production key dan set{" "}
+            <code className="rounded bg-neutral-100 px-1 font-mono text-[11px]">MIDTRANS_IS_PRODUCTION=true</code>.
+          </li>
+          <li>
+            Daftarkan webhook{" "}
+            <code className="rounded bg-neutral-100 px-1 font-mono text-[11px]">
+              {baseUrlOk ? `${baseUrl}/api/webhooks/midtrans` : "/api/webhooks/midtrans"}
+            </code>{" "}
+            di dashboard Midtrans (mode <strong>Production</strong>).
+          </li>
+          <li>
+            Set default <strong>QRIS &amp; Virtual Account</strong> di dashboard Midtrans — kanal
+            fee terendah.
+          </li>
+          <li>
+            Redeploy — toko otomatis kembali ke <em>pembayaran online-first</em> dan Biaya
+            Penanganan dari pengaturan berlaku lagi.
+          </li>
+        </ol>
+        <p className="mt-3 rounded-lg bg-shopee-light px-3 py-2 text-[11px] leading-relaxed text-neutral-600">
+          Selama checklist ini belum selesai: pelanggan membayar via{" "}
+          <strong>transfer bank 0%</strong> (admin mengonfirmasi mutasi maks. 1×24 jam) dan{" "}
+          <strong>Biaya Penanganan Rp0</strong> otomatis.
+        </p>
+      </AdminCard>
     </div>
   );
 }

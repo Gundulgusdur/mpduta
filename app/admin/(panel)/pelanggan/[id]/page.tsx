@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, waLink } from "@/lib/format";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminCard } from "@/components/admin/card";
+import { StatCard } from "@/components/admin/stat-card";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
 import { AdminIcon } from "@/components/admin/icons";
 import { Badge } from "@/components/ui/badge";
@@ -55,8 +57,6 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
   );
   const lastOrder = customer.orders[0] ?? null;
 
-  const section = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
@@ -77,38 +77,34 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className={section}>
-          <p className="text-xs text-neutral-500">Total order</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">
-            {customer.orders.length}
-          </p>
-          <p className="mt-0.5 text-[11px] text-neutral-400">{paidOrders.length} pesanan dibayar</p>
-        </div>
-        <div className={section}>
-          <p className="text-xs text-neutral-500">Total belanja</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">{formatIDR(spend)}</p>
-          <p className="mt-0.5 text-[11px] text-neutral-400">
-            {lastOrder ? `Order terakhir ${fmt(lastOrder.createdAt)}` : "Belum ada order"}
-          </p>
-        </div>
-        <div className={section}>
-          <p className="text-xs text-neutral-500">Alamat tersimpan</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">
-            {customer.addresses.length}
-          </p>
-          <p className="mt-0.5 text-[11px] text-neutral-400">
-            {customer.addresses.find((a) => a.isDefault) ? "Ada alamat utama" : "Tanpa alamat utama"}
-          </p>
-        </div>
+        <StatCard
+          label="Total order"
+          value={customer.orders.length}
+          sub={`${paidOrders.length} pesanan dibayar`}
+        />
+        <StatCard
+          label="Total belanja"
+          value={formatIDR(spend)}
+          sub={lastOrder ? `Order terakhir ${fmt(lastOrder.createdAt)}` : "Belum ada order"}
+        />
+        <StatCard
+          label="Alamat tersimpan"
+          value={customer.addresses.length}
+          sub={
+            customer.addresses.find((a) => a.isDefault) ? "Ada alamat utama" : "Tanpa alamat utama"
+          }
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="space-y-4">
-          <section className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
-            <div className="border-b border-neutral-100 px-4 py-3.5">
-              <h2 className="text-sm font-semibold text-neutral-900">Riwayat Pesanan</h2>
-              <p className="text-xs text-neutral-400">{customer.orders.length} pesanan</p>
-            </div>
+          <AdminCard
+            header={{
+              title: "Riwayat Pesanan",
+              description: `${customer.orders.length} pesanan`,
+            }}
+            padded={false}
+          >
             {customer.orders.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada pesanan.</p>
             ) : (
@@ -140,10 +136,10 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
 
           {customer.reviews.length > 0 ? (
-            <section className={section}>
+            <AdminCard>
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Ulasan</h2>
               <ul className="space-y-2.5">
                 {customer.reviews.map((r) => (
@@ -154,12 +150,12 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </AdminCard>
           ) : null}
         </div>
 
         <div className="space-y-4">
-          <section className={section}>
+          <AdminCard>
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Alamat Tersimpan</h2>
             {customer.addresses.length === 0 ? (
               <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-400">
@@ -183,13 +179,14 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
 
-          <section className={section}>
-            <h2 className="mb-1 text-sm font-semibold text-neutral-900">Voucher Pelanggan</h2>
-            <p className="mb-3 text-[11px] text-neutral-400">
-              Voucher loyalitas terikat nomor WA ini.
-            </p>
+          <AdminCard
+            header={{
+              title: "Voucher Pelanggan",
+              description: "Voucher loyalitas terikat nomor WA ini.",
+            }}
+          >
             <ul className="space-y-1.5 text-xs">
               {customer.orders.some((o) => o.voucher) ? (
                 customer.orders
@@ -207,7 +204,7 @@ export default async function AdminPelangganDetailPage({ params }: Props) {
                 </li>
               )}
             </ul>
-          </section>
+          </AdminCard>
         </div>
       </div>
     </div>

@@ -313,6 +313,11 @@ export async function saveProductAction(formData: FormData): Promise<void> {
   redirect(`/admin/produk/${id}?tersimpan=1`);
 }
 
+/**
+ * Tambah produk satu langkah: informasi dasar + varian + tier harga + foto
+ * (file Vercel Blob / URL) — nama field sama dengan form edit sehingga
+ * ProductCreateForm & ProductEditForm memakai parser yang identik.
+ */
 export async function createProductAction(formData: FormData): Promise<void> {
   if (!(await isAdmin())) redirect("/admin/login");
   const name = String(formData.get("name") ?? "").trim();
@@ -328,7 +333,6 @@ export async function createProductAction(formData: FormData): Promise<void> {
 
   const slug = await uniqueProductSlug(name);
   const categoryId = String(formData.get("categoryId") ?? "").trim() || null;
-  const imageUrl = String(formData.get("imageUrl") ?? "").trim();
 
   let createdId: string;
   try {
@@ -345,9 +349,8 @@ export async function createProductAction(formData: FormData): Promise<void> {
         isPreOrder: formData.get("isPreOrder") === "on",
         leadTimeDays: numOrNull(formData.get("leadTimeDays")),
         isActive: formData.get("isActive") === "on",
-        ...(imageUrl
-          ? { images: { create: [{ url: imageUrl, position: 0 }] } }
-          : {}),
+        showInHome: formData.get("showInHome") === "on",
+        sortOrder: Math.max(0, Math.round(numOrNull(formData.get("sortOrder")) ?? 0)),
       },
       select: { id: true },
     });
@@ -356,9 +359,245 @@ export async function createProductAction(formData: FormData): Promise<void> {
     redirect("/admin/produk/tambah?galat=simpan");
   }
 
+  // ── Varian (opsional)
+  const vKeys = formData.getAll("variantKey").map(String);
+  const vNames = formData.getAll("variantName").map(String);
+  const vSkus = formData.getAll("variantSku").map(String);
+  const vStocks = formData.getAll("variantStock").map(String);
+  const vPrices = formData.getAll("variantPrice").map(String);
+
+  const parseVariantTiers = (key: string) => {
+    const mins = formData.getAll(`vtierMin_${key}`).map(String);
+    const prices = formData.getAll(`vtierPrice_${key}`).map(String);
+    const rows: { minQty: number; pricePerUnit: number }[] = [];
+    for (let i = 0; i < mins.length; i++) {
+      const minQty = numOrNull(mins[i]);
+      const price = numOrNull(prices[i]);
+      if (minQty !== null && price !== null && minQty > 0) rows.push({ minQty, pricePerUnit: price });
+    }
+    return rows;
+  };
+
+  for (let i = 0; i < vKeys.length; i++) {
+    const variantName = (vNames[i] ?? "").trim();
+    if (!variantName) continue;
+    const stock = numOrNull(vStocks[i]);
+    const price = numOrNull(vPrices[i]);
+    const tiers = parseVariantTiers(vKeys[i]);
+
+    let vSku = (vSkus[i] ?? "").trim().toUpperCase();
+    if (vSku) {
+      const found = await prisma.productVariant.findUnique({
+        where: { sku: vSku },
+        select: { id: true },
+      });
+      if (found) continue; // SKU bentrok — lewati
+    } else {
+      let n = i + 1;
+      for (;;) {
+        const candidate = `${sku}-V${n++}`;
+        const found = await prisma.productVariant.findUnique({
+          where: { sku: candidate },
+          select: { id: true },
+        });
+        if (!found) {
+          vSku = candidate;
+          break;
+        }
+      }
+    }
+
+    try {
+      const variant = await prisma.productVariant.create({
+        data: {
+          productId: createdId,
+          sku: vSku,
+          name: variantName,
+          stock: Math.max(0, stock ?? 0),
+          priceOverride: price,
+          isActive: true,
+        },
+      });
+      if (tiers.length > 0) {
+        await prisma.priceTier.createMany({
+          data: tiers.map((t) => ({ productId: createdId, variantId: variant.id, ...t })),
+        });
+      }
+    } catch {
+      // nama bentrok dengan varian lain — lewati
+    }
+  }
+
+  // ── Tier harga level produk
+  const tierMin = formData.getAll("tierMinQty").map(String);
+  const tierPrice = formData.getAll("tierPrice").map(String);
+  const tierRows: { minQty: number; pricePerUnit: number }[] = [];
+  for (let i = 0; i < tierMin.length; i++) {
+    const minQty = numOrNull(tierMin[i]);
+    const price = numOrNull(tierPrice[i]);
+    if (minQty !== null && price !== null && minQty > 0) tierRows.push({ minQty, pricePerUnit: price });
+  }
+  if (tierRows.length > 0) {
+    await prisma.priceTier.createMany({
+      data: tierRows.map((t) => ({ productId: createdId, variantId: null, ...t })),
+    });
+  }
+
+  // ── Foto: daftar URL (berurutan) + file upload (Vercel Blob)
+  const urls = formData.getAll("imageUrl").map((v) => String(v).trim()).filter(Boolean);
+  const files = formData
+    .getAll("imageFiles")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  const uploadedUrls: string[] = [];
+  if (files.length > 0) {
+    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    if (!token) redirect(`/admin/produk/${createdId}?galat=blob`);
+    if (files.length > 6) redirect(`/admin/produk/${createdId}?galat=foto-banyak`);
+    if (files.some((f) => f.size > 5 * 1024 * 1024 || !f.type.startsWith("image/"))) {
+      redirect(`/admin/produk/${createdId}?galat=foto`);
+    }
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const blob = await put(`produk/${createdId}/${Date.now()}-${i}.${ext}`, f, {
+          access: "public",
+          token,
+          addRandomSuffix: true,
+        });
+        uploadedUrls.push(blob.url);
+      }
+    } catch {
+      redirect(`/admin/produk/${createdId}?galat=upload`);
+    }
+  }
+
+  const allUrls = [...urls, ...uploadedUrls].slice(0, 12);
+  if (allUrls.length > 0) {
+    await prisma.productImage.createMany({
+      data: allUrls.map((url, i) => ({ productId: createdId, variantId: null, url, position: i })),
+    });
+  }
+
   revalidatePath("/admin/produk");
   revalidatePath("/");
   redirect(`/admin/produk/${createdId}?tersimpan=1`);
+}
+
+/**
+ * Duplikat produk: salin info dasar, varian (+tier per varian), tier level
+ * produk, dan foto (URL dipakai ulang — tanpa re-upload Blob). SKU produk,
+ * SKU varian, dan slug dibuat unik otomatis. Salinan lahir TERSEMBUNYI dari
+ * toko agar owner melengkapi harga/stok/foto dulu lalu mengaktifkannya.
+ */
+export async function duplicateProductAction(formData: FormData): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const source = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      variants: {
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+        include: { priceTiers: true },
+      },
+      priceTiers: true,
+      images: { where: { variantId: null }, orderBy: { position: "asc" } },
+    },
+  });
+  if (!source) redirect("/admin/produk");
+
+  // SKU unik: CUP-240 → CUP-240-SALINAN, lalu -SALINAN-2, -SALINAN-3, …
+  const baseSku = `${source.sku}-SALINAN`.toUpperCase().slice(0, 44);
+  let sku = baseSku;
+  for (let n = 2; ; n++) {
+    const found = await prisma.product.findUnique({ where: { sku }, select: { id: true } });
+    if (!found) break;
+    sku = `${baseSku}-${n}`.slice(0, 44);
+  }
+
+  const uniqueVariantSku = async (base: string): Promise<string> => {
+    const root = `${base}-SALINAN`.toUpperCase().slice(0, 44);
+    let candidate = root;
+    let n = 2;
+    while (await prisma.productVariant.findUnique({ where: { sku: candidate }, select: { id: true } })) {
+      candidate = `${root}-${n++}`;
+    }
+    return candidate;
+  };
+
+  const created = await prisma.product.create({
+    data: {
+      sku,
+      externalRef: source.externalRef,
+      name: `${source.name} (Salinan)`,
+      slug: await uniqueProductSlug(`${source.name} salinan`),
+      description: source.description,
+      categoryId: source.categoryId,
+      basePrice: source.basePrice,
+      unitLabel: source.unitLabel ?? "pcs",
+      isPreOrder: source.isPreOrder,
+      leadTimeDays: source.leadTimeDays,
+      isActive: false, // salinan menunggu dilengkapi lalu diaktifkan
+      showInHome: false,
+      sortOrder: source.sortOrder,
+      stock: source.stock,
+    },
+    select: { id: true },
+  });
+
+  // Tier level produk (variantId null)
+  const productTiers = source.priceTiers.filter((t) => !t.variantId);
+  if (productTiers.length > 0) {
+    await prisma.priceTier.createMany({
+      data: productTiers.map((t) => ({
+        productId: created.id,
+        minQty: t.minQty,
+        pricePerUnit: t.pricePerUnit,
+      })),
+    });
+  }
+
+  // Varian (+ tier grosir khusus varian masing-masing)
+  for (const v of source.variants) {
+    const variant = await prisma.productVariant.create({
+      data: {
+        productId: created.id,
+        sku: await uniqueVariantSku(v.sku),
+        name: v.name,
+        stock: v.stock,
+        priceOverride: v.priceOverride,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    if (v.priceTiers.length > 0) {
+      await prisma.priceTier.createMany({
+        data: v.priceTiers.map((t) => ({
+          productId: created.id,
+          variantId: variant.id,
+          minQty: t.minQty,
+          pricePerUnit: t.pricePerUnit,
+        })),
+      });
+    }
+  }
+
+  // Foto — URL dipakai ulang (tanpa re-upload Blob)
+  if (source.images.length > 0) {
+    await prisma.productImage.createMany({
+      data: source.images.map((img, i) => ({
+        productId: created.id,
+        variantId: null,
+        url: img.url,
+        position: i,
+      })),
+    });
+  }
+
+  revalidatePath("/admin/produk");
+  revalidatePath("/");
+  redirect(`/admin/produk/${created.id}?tersimpan=1&duplikat=1`);
 }
 
 export async function toggleProductActiveAction(formData: FormData): Promise<void> {

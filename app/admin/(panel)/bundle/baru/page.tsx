@@ -28,14 +28,14 @@ export default async function AdminBundleBaruPage({ searchParams }: Props) {
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       <AdminPageHeader
         title="Tambah Bundle"
         description="Buat paket hemat berisi beberapa produk sekaligus."
         back={{ href: "/admin/bundle", label: "Daftar bundle" }}
       />
       {galat ? (
-        <AdminBanner tone="error" className="mb-4">
+        <AdminBanner tone="error">
           {galat === "item"
             ? "Tambahkan minimal satu produk dalam paket."
             : "Nama dan harga paket wajib valid."}

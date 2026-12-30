@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { deleteReviewAction } from "@/lib/admin/actions";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
 import { SubmitButton } from "@/components/admin/submit-button";
 
 // Daftar ulasan membaca DB — blocking render.
@@ -53,20 +54,22 @@ export default async function AdminUlasanPage({ searchParams }: Props) {
 
       {pesan ? <AdminBanner tone="success">{pesan}</AdminBanner> : null}
 
-      <section className="rounded-xl border border-neutral-200/80 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
-          <h2 className="text-sm font-semibold text-neutral-900">
-            Semua Ulasan <span className="font-normal text-neutral-400">({reviews.length})</span>
-          </h2>
-          {reviews.length > 0 ? (
-            <span className="text-xs text-neutral-500">
-              Rata-rata ★ {avg.toFixed(1)}
-            </span>
-          ) : null}
-        </div>
-
+      <AdminCard
+        header={{
+          title: (
+            <>
+              Semua Ulasan <span className="font-normal text-neutral-400">({reviews.length})</span>
+            </>
+          ),
+          actions:
+            reviews.length > 0 ? (
+              <span className="text-xs text-neutral-500">Rata-rata ★ {avg.toFixed(1)}</span>
+            ) : undefined,
+        }}
+        padded={false}
+      >
         {dbError ? (
-          <p className="px-4 py-8 text-center text-sm text-neutral-500">Database belum terhubung.</p>
+          <p className="px-4 py-8 text-center text-sm text-neutral-400">Database belum terhubung.</p>
         ) : reviews.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-neutral-400">
             Belum ada ulasan. Catat ulasan dari halaman detail pesanan (menu Pesanan).
@@ -110,7 +113,7 @@ export default async function AdminUlasanPage({ searchParams }: Props) {
             ))}
           </ul>
         )}
-      </section>
+      </AdminCard>
     </div>
   );
 }

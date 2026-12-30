@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { formatIDR } from "@/lib/format";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
+import { midtransMode } from "@/lib/midtrans";
 import { CheckoutForm, type CheckoutShippingMethod, type CheckoutVoucher } from "@/components/shop/checkout-form";
 
 // Checkout membaca pengaturan toko & layanan kirim — blocking render.
@@ -72,6 +73,10 @@ export default async function CheckoutPage() {
     // DB belum siap — pakai default
   }
 
+  // Pembayaran online hanya dianggap aktif saat Midtrans production;
+  // selain itu transfer bank 0% adalah jalur utama dan fee gateway dinolkan.
+  const onlinePayment = midtransMode() === "live";
+
   return (
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4 sm:py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -82,7 +87,8 @@ export default async function CheckoutPage() {
       </div>
       <div className="mt-3">
         <CheckoutForm
-          handlingFee={settings.handlingFee}
+          onlinePayment={onlinePayment}
+          handlingFee={onlinePayment ? settings.handlingFee : 0}
           freeShippingMin={settings.shipping.freeShippingMin}
           shippingNote={settings.shipping.note}
           expiryHours={settings.payment.expiryHours}

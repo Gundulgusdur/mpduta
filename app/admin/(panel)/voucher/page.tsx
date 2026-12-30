@@ -12,6 +12,19 @@ import { AdminBanner } from "@/components/admin/banner";
 import { AdminTabs } from "@/components/admin/tabs";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { AdminIcon } from "@/components/admin/icons";
+import { AdminCard } from "@/components/admin/card";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import {
+  AdminTableShell,
+  AdminTable,
+  AdminTableHead,
+  AdminTableBody,
+  AdminTh,
+  AdminTr,
+  AdminTd,
+} from "@/components/admin/table";
+import { AdminSearchInput, toolbarCls, toolbarSubmitCls, toolbarResetCls } from "@/components/admin/toolbar";
+import { AdminField, fieldInputCls } from "@/components/admin/form-fields";
 import { Badge } from "@/components/ui/badge";
 
 // Daftar voucher membaca DB — blocking render.
@@ -27,10 +40,6 @@ const GALAT: Record<string, string> = {
   duplikat: "Kode voucher sudah dipakai.",
   simpan: "Gagal menyimpan voucher — coba lagi.",
 };
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
 
 const STATUS_TABS = [
   { key: "semua", label: "Semua" },
@@ -134,71 +143,56 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
         }))}
       />
 
-      <form className="flex flex-wrap items-center gap-2">
+      <form className={toolbarCls}>
         {status !== "semua" ? <input type="hidden" name="status" value={status} /> : null}
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Cari kode / nomor WA…"
-          aria-label="Cari voucher"
-          className="h-9 w-56 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-shopee"
-        />
-        <button
-          type="submit"
-          className="h-9 rounded-lg bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-        >
+        <AdminSearchInput defaultValue={q} placeholder="Cari kode / nomor WA…" ariaLabel="Cari voucher" />
+        <button type="submit" className={toolbarSubmitCls}>
           Cari
         </button>
         {q || status !== "semua" ? (
-          <Link href="/admin/voucher" className="text-xs font-medium text-neutral-400 hover:text-shopee">
+          <Link href="/admin/voucher" className={toolbarResetCls}>
             Reset
           </Link>
         ) : null}
       </form>
 
       {/* Buat voucher */}
-      <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-        <h2 className="mb-3 text-sm font-semibold text-neutral-900">Buat Voucher Baru</h2>
+      <AdminCard header={{ title: "Buat Voucher Baru" }}>
         <form action={createVoucherAction} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <div>
-            <label className={labelCls} htmlFor="code">Kode *</label>
-            <input id="code" name="code" required placeholder="SABLON10" className={`${inputCls} uppercase`} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="type">Jenis</label>
-            <select id="type" name="type" className={inputCls}>
+          <AdminField label="Kode" htmlFor="code" required>
+            <input id="code" name="code" required placeholder="SABLON10" className={`${fieldInputCls} uppercase`} />
+          </AdminField>
+          <AdminField label="Jenis" htmlFor="type">
+            <select id="type" name="type" className={fieldInputCls}>
               <option value="PERCENT">Diskon %</option>
               <option value="FIXED">Potongan Rp</option>
             </select>
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="value">Nilai *</label>
-            <input id="value" name="value" type="number" min={1} required className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="minPurchase">Min. belanja</label>
-            <input id="minPurchase" name="minPurchase" type="number" min={0} placeholder="—" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="maxDiscount">Maks. diskon</label>
-            <input id="maxDiscount" name="maxDiscount" type="number" min={0} placeholder="—" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="usageLimit">Batas pakai</label>
-            <input id="usageLimit" name="usageLimit" type="number" min={1} placeholder="∞" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="startsAt">Mulai berlaku</label>
-            <input id="startsAt" name="startsAt" type="date" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="endsAt">Berlaku s.d.</label>
-            <input id="endsAt" name="endsAt" type="date" className={inputCls} />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-2">
-            <label className={labelCls} htmlFor="boundPhone">Terikat nomor WA (voucher personal)</label>
-            <input id="boundPhone" name="boundPhone" placeholder="62812xxxx" className={inputCls} />
-          </div>
+          </AdminField>
+          <AdminField label="Nilai" htmlFor="value" required>
+            <input id="value" name="value" type="number" min={1} required className={fieldInputCls} />
+          </AdminField>
+          <AdminField label="Min. belanja" htmlFor="minPurchase">
+            <input id="minPurchase" name="minPurchase" type="number" min={0} placeholder="—" className={fieldInputCls} />
+          </AdminField>
+          <AdminField label="Maks. diskon" htmlFor="maxDiscount">
+            <input id="maxDiscount" name="maxDiscount" type="number" min={0} placeholder="—" className={fieldInputCls} />
+          </AdminField>
+          <AdminField label="Batas pakai" htmlFor="usageLimit">
+            <input id="usageLimit" name="usageLimit" type="number" min={1} placeholder="∞" className={fieldInputCls} />
+          </AdminField>
+          <AdminField label="Mulai berlaku" htmlFor="startsAt">
+            <input id="startsAt" name="startsAt" type="date" className={fieldInputCls} />
+          </AdminField>
+          <AdminField label="Berlaku s.d." htmlFor="endsAt">
+            <input id="endsAt" name="endsAt" type="date" className={fieldInputCls} />
+          </AdminField>
+          <AdminField
+            label="Terikat nomor WA (voucher personal)"
+            htmlFor="boundPhone"
+            className="sm:col-span-2 lg:col-span-2"
+          >
+            <input id="boundPhone" name="boundPhone" placeholder="62812xxxx" className={fieldInputCls} />
+          </AdminField>
           <div className="flex items-end sm:col-span-3 lg:col-span-2">
             <SubmitButton pendingText="Membuat…">
               <AdminIcon name="plus" className="h-4 w-4" />
@@ -206,56 +200,52 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
             </SubmitButton>
           </div>
         </form>
-      </section>
+      </AdminCard>
 
       {dbError ? (
         <AdminBanner tone="warning">Database belum terhubung — daftar voucher belum bisa dimuat.</AdminBanner>
       ) : vouchers.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center">
-          <p className="text-sm text-neutral-500">Belum ada voucher pada filter ini.</p>
-        </div>
+        <AdminEmptyState title="Belum ada voucher pada filter ini." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
-          <table className="w-full min-w-[880px] text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 text-left text-[11px] uppercase tracking-wide text-neutral-400">
-                <th className="px-3 py-2.5 font-medium">Kode</th>
-                <th className="px-3 py-2.5 font-medium">Nilai</th>
-                <th className="px-3 py-2.5 font-medium">Syarat</th>
-                <th className="px-3 py-2.5 font-medium">Periode</th>
-                <th className="px-3 py-2.5 font-medium">Pakai</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 text-right font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
+        <AdminTableShell>
+          <AdminTable minWidth={880}>
+            <AdminTableHead>
+              <AdminTh>Kode</AdminTh>
+              <AdminTh>Nilai</AdminTh>
+              <AdminTh>Syarat</AdminTh>
+              <AdminTh>Periode</AdminTh>
+              <AdminTh>Pakai</AdminTh>
+              <AdminTh>Status</AdminTh>
+              <AdminTh align="right">Aksi</AdminTh>
+            </AdminTableHead>
+            <AdminTableBody>
               {vouchers.map((v) => (
-                <tr key={v.id} className="border-b border-neutral-50 last:border-0 align-top hover:bg-neutral-50/60">
-                  <td className="px-3 py-2.5">
+                <AdminTr key={v.id} className="align-top">
+                  <AdminTd>
                     <p className="font-mono font-semibold text-neutral-800">{v.code}</p>
                     {v.boundPhone ? (
                       <p className="text-[11px] text-shopee">Personal · +{v.boundPhone}</p>
                     ) : (
                       <p className="text-[11px] text-neutral-400">Umum</p>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 font-medium text-shopee">{valueLabel(v)}</td>
-                  <td className="px-3 py-2.5 text-xs text-neutral-500">
+                  </AdminTd>
+                  <AdminTd className="font-medium text-shopee">{valueLabel(v)}</AdminTd>
+                  <AdminTd className="text-xs text-neutral-500">
                     {v.minPurchase !== null ? `Min. ${formatIDR(Number(v.minPurchase))}` : "Tanpa min."}
                     {v.maxDiscount !== null ? ` · maks ${formatIDR(Number(v.maxDiscount))}` : ""}
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-neutral-500">
+                  </AdminTd>
+                  <AdminTd className="text-xs text-neutral-500">
                     {v.startsAt ? v.startsAt.toLocaleDateString("id-ID") : "segera"} →{" "}
                     {v.endsAt ? v.endsAt.toLocaleDateString("id-ID") : "∞"}
-                  </td>
-                  <td className="px-3 py-2.5 text-neutral-600">
+                  </AdminTd>
+                  <AdminTd className="text-neutral-600">
                     {v.usedCount}
                     {v.usageLimit !== null ? ` / ${v.usageLimit}` : ""}
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </AdminTd>
+                  <AdminTd>
                     {v.isActive ? <Badge variant="success">Aktif</Badge> : <Badge variant="muted">Nonaktif</Badge>}
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </AdminTd>
+                  <AdminTd>
                     <div className="flex items-center justify-end gap-1">
                       <details className="group">
                         <summary className="inline-flex h-7 cursor-pointer list-none items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900">
@@ -267,65 +257,58 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
                           className="mt-2 grid w-72 gap-2 rounded-xl bg-neutral-50 p-3 text-left"
                         >
                           <input type="hidden" name="id" value={v.id} />
-                          <div>
-                            <label className={labelCls}>Nilai</label>
+                          <AdminField label="Nilai">
                             <input
                               name="value"
                               type="number"
                               min={1}
                               defaultValue={Number(v.value)}
                               required
-                              className={inputCls}
+                              className={fieldInputCls}
                             />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Jenis</label>
-                            <select name="type" defaultValue={v.type} className={inputCls}>
+                          </AdminField>
+                          <AdminField label="Jenis">
+                            <select name="type" defaultValue={v.type} className={fieldInputCls}>
                               <option value="PERCENT">Diskon %</option>
                               <option value="FIXED">Potongan Rp</option>
                             </select>
-                          </div>
+                          </AdminField>
                           <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className={labelCls}>Min. belanja</label>
+                            <AdminField label="Min. belanja">
                               <input
                                 name="minPurchase"
                                 type="number"
                                 min={0}
                                 defaultValue={v.minPurchase !== null ? Number(v.minPurchase) : ""}
-                                className={inputCls}
+                                className={fieldInputCls}
                               />
-                            </div>
-                            <div>
-                              <label className={labelCls}>Maks. diskon</label>
+                            </AdminField>
+                            <AdminField label="Maks. diskon">
                               <input
                                 name="maxDiscount"
                                 type="number"
                                 min={0}
                                 defaultValue={v.maxDiscount !== null ? Number(v.maxDiscount) : ""}
-                                className={inputCls}
+                                className={fieldInputCls}
                               />
-                            </div>
+                            </AdminField>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className={labelCls}>Mulai</label>
-                              <input name="startsAt" type="date" defaultValue={dateInput(v.startsAt)} className={inputCls} />
-                            </div>
-                            <div>
-                              <label className={labelCls}>S.d.</label>
-                              <input name="endsAt" type="date" defaultValue={dateInput(v.endsAt)} className={inputCls} />
-                            </div>
+                            <AdminField label="Mulai">
+                              <input name="startsAt" type="date" defaultValue={dateInput(v.startsAt)} className={fieldInputCls} />
+                            </AdminField>
+                            <AdminField label="S.d.">
+                              <input name="endsAt" type="date" defaultValue={dateInput(v.endsAt)} className={fieldInputCls} />
+                            </AdminField>
                           </div>
-                          <div>
-                            <label className={labelCls}>Terikat WA</label>
+                          <AdminField label="Terikat WA">
                             <input
                               name="boundPhone"
                               defaultValue={v.boundPhone ?? ""}
                               placeholder="62812xxxx"
-                              className={inputCls}
+                              className={fieldInputCls}
                             />
-                          </div>
+                          </AdminField>
                           <SubmitButton size="sm" pendingText="…">
                             Simpan voucher
                           </SubmitButton>
@@ -333,7 +316,7 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
                       </details>
                       <form action={toggleVoucherAction}>
                         <input type="hidden" name="id" value={v.id} />
-                        <SubmitButton variant="ghost" size="sm" className="h-7 px-2 text-xs" pendingText="…">
+                        <SubmitButton variant="ghost" size="xs" pendingText="…">
                           {v.isActive ? "Nonaktifkan" : "Aktifkan"}
                         </SubmitButton>
                       </form>
@@ -341,8 +324,7 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
                         <input type="hidden" name="id" value={v.id} />
                         <SubmitButton
                           variant="danger"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
+                          size="xs"
                           confirm={`Hapus voucher ${v.code}?`}
                           pendingText="…"
                         >
@@ -350,12 +332,12 @@ export default async function AdminVoucherPage({ searchParams }: Props) {
                         </SubmitButton>
                       </form>
                     </div>
-                  </td>
-                </tr>
+                  </AdminTd>
+                </AdminTr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </AdminTableBody>
+          </AdminTable>
+        </AdminTableShell>
       )}
     </div>
   );

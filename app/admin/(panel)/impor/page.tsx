@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ImportForm } from "@/components/admin/import-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
-import { AdminIcon } from "@/components/admin/icons";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminCard } from "@/components/admin/card";
 
 // Riwayat impor membaca DB — blocking render.
 export const instant = false;
@@ -33,15 +33,11 @@ export default async function AdminImporPage() {
     <div className="space-y-4">
       <AdminPageHeader
         title="Impor & Ekspor"
-        description="Tarik katalog dari ERP (CSV) dan pantau riwayat impor."
+        description="Tarik katalog dari ERP (CSV / Excel) dan pantau riwayat impor."
         actions={
-          <Link
-            href="/api/admin/isi-harga"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-          >
-            <AdminIcon name="wallet" className="h-4 w-4" />
+          <AdminButtonLink href="/api/admin/isi-harga" icon="wallet">
             Isi Harga Contoh
-          </Link>
+          </AdminButtonLink>
         }
       />
 
@@ -50,16 +46,31 @@ export default async function AdminImporPage() {
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-        <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-neutral-900">Impor Katalog dari ERP (CSV)</h2>
+        <AdminCard>
+          <h2 className="text-sm font-semibold text-neutral-900">Impor Katalog dari ERP (CSV / Excel)</h2>
           <div className="mt-2 space-y-2 text-sm text-neutral-600">
             <p>
               Join key: <strong>SKU</strong> (produk &amp; varian). Baris dengan{" "}
               <code className="rounded bg-neutral-100 px-1">variant_sku</code> mengisi varian + tier
-              harga; stok produk = rollup stok varian. Contoh file:{" "}
-              <code className="rounded bg-neutral-100 px-1">imports/katalog.example.csv</code> &amp;{" "}
-              <code className="rounded bg-neutral-100 px-1">imports/bundles.example.csv</code>.
+              harga; stok produk = rollup stok varian.
             </p>
+            <div className="flex flex-wrap gap-2">
+              <AdminButtonLink href="/contoh/katalog.csv" download size="sm" icon="download">
+                Unduh Contoh Katalog
+              </AdminButtonLink>
+              <AdminButtonLink href="/contoh/bundles.csv" download size="sm" icon="download">
+                Unduh Contoh Bundling
+              </AdminButtonLink>
+            </div>
+            <div className="rounded-lg bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+              <strong className="text-neutral-600">Kolom wajib katalog:</strong>{" "}
+              <code>sku</code>, <code>name</code>, <code>base_price</code> — lalu{" "}
+              <code>variant_sku</code>/<code>variant_name</code>/<code>variant_stock</code> untuk
+              baris varian, dan <code>tier_min_qty</code>/<code>tier_price_per_unit</code> untuk
+              tier grosir. <strong className="text-neutral-600">Bundling:</strong>{" "}
+              <code>bundle_sku</code>, <code>name</code>, <code>price</code>,{" "}
+              <code>item_sku</code>, <code>item_qty</code>. File .xlsx/.xls juga didukung.
+            </div>
             <p className="text-xs text-neutral-400">
               Atau lewat CLI:{" "}
               <code className="rounded bg-neutral-100 px-1">
@@ -70,13 +81,12 @@ export default async function AdminImporPage() {
           <div className="mt-4">
             <ImportForm />
           </div>
-        </section>
+        </AdminCard>
 
-        <section className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
-          <div className="border-b border-neutral-100 px-4 py-3.5">
-            <h2 className="text-sm font-semibold text-neutral-900">Riwayat Impor</h2>
-            <p className="text-xs text-neutral-400">15 impor terakhir</p>
-          </div>
+        <AdminCard
+          header={{ title: "Riwayat Impor", description: "15 impor terakhir" }}
+          padded={false}
+        >
           {imports.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada riwayat impor.</p>
           ) : (
@@ -95,7 +105,7 @@ export default async function AdminImporPage() {
               ))}
             </ul>
           )}
-        </section>
+        </AdminCard>
       </div>
     </div>
   );

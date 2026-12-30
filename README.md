@@ -53,7 +53,8 @@ npm run dev                   # http://localhost:3000
 
 ## Impor Katalog dari ERP
 
-Format (contoh: `imports/katalog.example.csv`):
+Format (contoh: `imports/katalog.example.csv` — juga tersedia untuk unduh di
+**/admin/impor** lewat tombol "Unduh Contoh Katalog", salinannya di `public/contoh/`):
 
 ```
 sku, external_ref, name, category, description, base_price, unit_label,
@@ -64,7 +65,48 @@ variant_price_override, tier_min_qty, tier_price_per_unit, image_url
 - Satu baris = satu varian (atau produk tanpa varian); produk dikelompokkan per `sku`.
 - Baris dengan `variant_sku` mengisi varian + tier harga; stok produk = rollup varian.
 - Bundling terpisah: `imports/bundles.example.csv`.
-- Via UI: **/admin/impor** (pilih file CSV → Impor).
+- Format **.csv maupun .xlsx/.xls** didukung (SheetJS) — via UI **/admin/impor**
+  atau CLI `npm run import:catalog -- imports/katalog.csv`.
+- Kolom wajib katalog: `sku`, `name`, `base_price`.
+
+## Upload & Duplikat Produk (Panel Admin)
+
+- **/admin/produk/tambah** — satu langkah: info dasar, harga, varian, tier grosir
+  (preset 12/24/50/100), dan foto (upload file Vercel Blob atau URL).
+- **Duplikat produk** — tombol di daftar produk & halaman edit: menyalin produk +
+  varian + tier + foto; salinan lahir tersembunyi dari toko sampai dilengkapi.
+
+## Panel Admin — Primitif Bersama
+
+Standarisasi ala WooCommerce: seluruh halaman `/admin` memakai primitif di
+`components/admin/` sebagai **satu sumber kebenaran** — jangan menulis ulang
+kelas kartu/input/tombol di dalam halaman:
+
+| Primitif | Fungsi |
+| :-- | :-- |
+| `AdminCard` | Kartu section — polos atau ber-`header` (`title`/`description`/`actions`); `padded={false}` untuk list flush |
+| `AdminPageHeader` · `AdminBanner` · `AdminTabs` · `AdminPagination` | Chrome & navigasi halaman |
+| `fieldInputCls` · `fieldSelectCls` · `fieldTextareaCls` · `fieldLabelCls` · `AdminField` | Field form seragam |
+| `AdminButtonLink` (`xs`/`sm`/`md`; primary/outline/ghost/danger) · `SubmitButton` | Tombol & link-button |
+| `AdminTableShell` · `AdminTable` · `AdminTableHead/Body` · `AdminTh` · `AdminTr` · `AdminTd` | Kit tabel list (prop `minWidth`) |
+| `AdminEmptyState` | Empty state seragam (judul + deskripsi + aksi) |
+| `toolbarCls` · `AdminSearchInput` · `toolbarSubmitCls` · `toolbarResetCls` | Toolbar filter list |
+| `AdminBarChart` · `AdminProgressList` | Grafik dashboard (bar vertikal) & laporan (bar progres) |
+| `AdminActionBar` | Bilah aksi sticky di dasar form panjang |
+| `StatCard` · `OrderStatusBadge` · `AdminIcon` | Kartu KPI, badge status, ikon |
+
+Konvensi: root halaman `space-y-4`; banner tanpa margin manual; search toolbar
+lebar `w-56`; tombol aksi baris tabel `size="xs"`.
+
+## Pembayaran (Menunggu Approval Midtrans)
+
+Selama Midtrans production belum aktif (`MIDTRANS_IS_PRODUCTION` bukan `true`):
+
+- Transfer bank **0%** menjadi jalur pembayaran utama (halaman sukses & Pesanan Saya);
+  tombol "Bayar Online" tetap ada untuk uji sandbox.
+- **Biaya Penanganan (fee gateway) dinolkan otomatis** — berlaku lagi saat production aktif.
+- Checklist aktivasi lengkap: **/admin/pengaturan** → "Checklist Aktivasi Midtrans"
+  (ganti production key + `MIDTRANS_IS_PRODUCTION=true` + daftar webhook + redeploy).
 
 ## Struktur Proyek
 

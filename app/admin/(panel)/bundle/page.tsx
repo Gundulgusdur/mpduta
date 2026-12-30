@@ -4,8 +4,10 @@ import { formatIDR } from "@/lib/format";
 import { toggleBundleAction, deleteBundleAction } from "@/lib/admin/actions";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import { AdminButtonLink } from "@/components/admin/button-link";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { AdminIcon } from "@/components/admin/icons";
 import { Badge } from "@/components/ui/badge";
 
 // Daftar bundle membaca DB — blocking render.
@@ -57,13 +59,9 @@ export default async function AdminBundlePage({ searchParams }: Props) {
         title="Paket & Bundle"
         description="Kombinasi produk dengan harga paket khusus yang tampil di beranda toko."
         actions={
-          <Link
-            href="/admin/bundle/baru"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-          >
-            <AdminIcon name="plus" className="h-4 w-4" />
+          <AdminButtonLink href="/admin/bundle/baru" variant="primary" icon="plus">
             Tambah Bundle
-          </Link>
+          </AdminButtonLink>
         }
       />
 
@@ -81,19 +79,18 @@ export default async function AdminBundlePage({ searchParams }: Props) {
       {dbError ? (
         <AdminBanner tone="warning">Database belum terhubung — daftar bundle belum bisa dimuat.</AdminBanner>
       ) : bundles.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center">
-          <p className="text-sm text-neutral-500">Belum ada paket & bundle.</p>
-          <Link
-            href="/admin/bundle/baru"
-            className="mt-2 inline-block text-xs font-semibold text-shopee hover:underline"
-          >
-            Buat bundle pertama
-          </Link>
-        </div>
+        <AdminEmptyState
+          title="Belum ada paket & bundle."
+          action={
+            <AdminButtonLink href="/admin/bundle/baru" size="sm">
+              Buat bundle pertama
+            </AdminButtonLink>
+          }
+        />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {bundles.map((b) => (
-            <div key={b.id} className="rounded-xl border border-neutral-200/80 bg-white p-4">
+            <AdminCard key={b.id} padded={false} className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <Link
@@ -121,16 +118,12 @@ export default async function AdminBundlePage({ searchParams }: Props) {
                 {b.items.length > 4 ? <li className="text-neutral-400">+{b.items.length - 4} item lain</li> : null}
               </ul>
               <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-neutral-100 pt-2.5">
-                <Link
-                  href={`/admin/bundle/${b.id}`}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-neutral-200 px-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-                >
-                  <AdminIcon name="edit" className="h-3.5 w-3.5" />
+                <AdminButtonLink href={`/admin/bundle/${b.id}`} size="xs" icon="edit">
                   Edit
-                </Link>
+                </AdminButtonLink>
                 <form action={toggleBundleAction}>
                   <input type="hidden" name="id" value={b.id} />
-                  <SubmitButton variant="ghost" size="sm" className="h-7 px-2 text-xs font-medium" pendingText="…">
+                  <SubmitButton variant="ghost" size="xs" pendingText="…">
                     {b.isActive ? "Sembunyikan" : "Tampilkan"}
                   </SubmitButton>
                 </form>
@@ -138,8 +131,7 @@ export default async function AdminBundlePage({ searchParams }: Props) {
                   <input type="hidden" name="id" value={b.id} />
                   <SubmitButton
                     variant="danger"
-                    size="sm"
-                    className="h-7 px-2 text-xs"
+                    size="xs"
                     confirm={`Hapus bundle "${b.name}"?`}
                     pendingText="…"
                   >
@@ -147,7 +139,7 @@ export default async function AdminBundlePage({ searchParams }: Props) {
                   </SubmitButton>
                 </form>
               </div>
-            </div>
+            </AdminCard>
           ))}
         </div>
       )}

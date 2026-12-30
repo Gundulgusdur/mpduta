@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { makeOrderNumber, normalizePhone } from "@/lib/format";
 import { setCustomerSession } from "@/lib/customer-session";
 import { DEFAULT_SETTINGS, parseStoreSettings } from "@/lib/admin/settings";
+import { midtransMode } from "@/lib/midtrans";
 import type { CreateOrderInput, CreateOrderResult, TransferResult } from "@/lib/order/types";
 
 /**
@@ -164,7 +165,10 @@ export async function createOrderAction(
     }
 
     const shippingCost = shipping?.cost ?? 0;
-    const handlingFee = settings.handlingFee;
+    // Biaya penanganan = fee gateway → hanya ditagih saat pembayaran online
+    // (Midtrans production) aktif. Selama gateway menunggu approval / sandbox,
+    // pelanggan bayar via transfer 0% sehingga fee dipaksa nol.
+    const handlingFee = midtransMode() === "live" ? settings.handlingFee : 0;
     const grandTotal = subtotal - discountTotal + shippingCost + handlingFee;
 
     const startOfDay = new Date();

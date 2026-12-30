@@ -36,6 +36,8 @@ export interface CheckoutVoucher {
 }
 
 interface Props {
+  /** True saat Midtrans production aktif — menentukan jalur bayar utama & fee gateway. */
+  onlinePayment: boolean;
   handlingFee: number;
   freeShippingMin: number | null;
   shippingNote: string;
@@ -55,6 +57,7 @@ function etaLabel(m: CheckoutShippingMethod): string {
 }
 
 export function CheckoutForm({
+  onlinePayment,
   handlingFee,
   freeShippingMin,
   shippingNote,
@@ -417,9 +420,18 @@ export function CheckoutForm({
               <span>Subtotal</span>
               <span className="text-neutral-800">{formatIDR(subtotal)}</span>
             </p>
-            <p className="flex justify-between text-neutral-600">
-              <span>Biaya Penanganan (gateway)</span>
-              <span className="text-neutral-800">{formatIDR(handlingFee)}</span>
+            <p className="flex items-baseline justify-between gap-2 text-neutral-600">
+              <span>
+                {onlinePayment ? "Biaya Penanganan (gateway)" : "Biaya Penanganan"}
+                {!onlinePayment ? (
+                  <span className="block text-[10px] font-normal text-neutral-400">
+                    gratis selama gateway menunggu approval
+                  </span>
+                ) : null}
+              </span>
+              <span className={cn("shrink-0", handlingFee > 0 ? "text-neutral-800" : "text-emerald-600")}>
+                {handlingFee > 0 ? formatIDR(handlingFee) : "Gratis"}
+              </span>
             </p>
             <p className="flex justify-between text-neutral-600">
               <span>Ongkir{selectedMethod ? ` · ${selectedMethod.name}` : ""}</span>
@@ -454,7 +466,16 @@ export function CheckoutForm({
             {busy ? "Membuat pesanan…" : "Buat Pesanan"}
           </button>
           <p className="mt-2 text-center text-[11px] text-neutral-400">
-            Bayar online (QRIS / Virtual Account) — pesanan dibuat dulu, lalu bayar dalam {expiryHours} jam.
+            {onlinePayment ? (
+              <>
+                Bayar online (QRIS / Virtual Account) — pesanan dibuat dulu, lalu bayar dalam {expiryHours} jam.
+              </>
+            ) : (
+              <>
+                Bayar via <strong className="text-neutral-600">transfer bank 0%</strong> — pesanan dibuat dulu,
+                lalu bayar dalam {expiryHours} jam. Pembayaran online (QRIS/VA/e-wallet) segera aktif.
+              </>
+            )}
           </p>
 
           <ul className="mt-4 space-y-1.5 border-t border-neutral-100 pt-3 text-[11px] text-neutral-500">

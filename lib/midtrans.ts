@@ -25,6 +25,20 @@ export function midtransConfig(): MidtransConfig {
   };
 }
 
+/**
+ * Mode pembayaran untuk pelanggan asli:
+ * - "live"    : production key aktif (pendaftaran Midtrans disetujui) — pembayaran online utama.
+ * - "sandbox" : key terisi tapi mode sandbox — tersedia untuk uji coba, belum untuk produksi.
+ * - "off"     : belum ada key — transfer bank 0% menjadi jalur pembayaran utama.
+ */
+export type MidtransMode = "live" | "sandbox" | "off";
+
+export function midtransMode(): MidtransMode {
+  const { configured, isProduction } = midtransConfig();
+  if (!configured) return "off";
+  return isProduction ? "live" : "sandbox";
+}
+
 /** signature_key = sha512(order_id + status_code + gross_amount + serverKey) */
 export function verifyMidtransSignature(payload: {
   order_id: string;

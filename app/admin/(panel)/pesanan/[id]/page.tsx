@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatIDR, ORDER_STATUS_LABEL, COMPLAINT_TYPE_LABEL, paymentMethodLabel, waLink } from "@/lib/format";
@@ -17,7 +16,16 @@ import { OrderStepper } from "@/components/admin/order-stepper";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
 import { WaTemplates } from "@/components/admin/wa-templates";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { AdminIcon } from "@/components/admin/icons";
+import { AdminCard } from "@/components/admin/card";
+import { AdminActionBar } from "@/components/admin/action-bar";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import {
+  fieldInputCls,
+  fieldSelectCls,
+  fieldTextareaCls,
+  fieldLabelCls,
+} from "@/components/admin/form-fields";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 // Detail pesanan membaca DB — blocking render.
@@ -114,8 +122,6 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
     },
   ];
 
-  const section = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
-
   return (
     <div className="space-y-4">
       <AdminPageHeader
@@ -125,22 +131,17 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
         actions={
           <>
             <OrderStatusBadge status={order.status} />
-            <Link
-              href={`/admin/pesanan/${order.id}/cetak`}
-              target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-            >
-              <AdminIcon name="print" className="h-4 w-4" />
+            <AdminButtonLink href={`/admin/pesanan/${order.id}/cetak`} target="_blank" icon="print">
               Cetak Faktur
-            </Link>
-            <Link
+            </AdminButtonLink>
+            <AdminButtonLink
               href={`/admin/pesanan/${order.id}/label`}
               target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+              variant="primary"
+              icon="print"
             >
-              <AdminIcon name="print" className="h-4 w-4" />
               Cetak Label
-            </Link>
+            </AdminButtonLink>
           </>
         }
       />
@@ -148,14 +149,14 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
       {pesan ? <AdminBanner tone="success">{pesan}</AdminBanner> : null}
       {galat ? <AdminBanner tone="error">{GALAT[galat] ?? "Aksi gagal — coba lagi."}</AdminBanner> : null}
 
-      <section className={section}>
+      <AdminCard>
         <OrderStepper status={status} />
-      </section>
+      </AdminCard>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         {/* ── Kolom kiri ── */}
         <div className="space-y-4">
-          <section className={section}>
+          <AdminCard>
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Item Pesanan</h2>
             <ul className="divide-y divide-neutral-100 text-sm">
               {order.items.map((it) => (
@@ -206,10 +207,10 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                 <span>{formatIDR(String(order.grandTotal))}</span>
               </p>
             </div>
-          </section>
+          </AdminCard>
 
           {order.payments.length > 0 ? (
-            <section className={section}>
+            <AdminCard>
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Pembayaran</h2>
               {order.payments.some((p) => p.method === "transfer_manual" && p.status === "PENDING") ? (
                 <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
@@ -247,11 +248,11 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   </li>
                 ))}
               </ul>
-            </section>
+            </AdminCard>
           ) : null}
 
           {order.complaints.length > 0 ? (
-            <section className={section}>
+            <AdminCard>
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Klaim / Komplain</h2>
               <ul className="space-y-3">
                 {order.complaints.map((c) => (
@@ -286,13 +287,13 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                         <input
                           name="resolutionNote"
                           placeholder="Catatan penyelesaian…"
-                          className="h-8 min-w-40 flex-1 rounded-lg border border-neutral-200 bg-white px-2 text-xs outline-none focus:border-shopee"
+                          className={cn(fieldInputCls, "h-8 min-w-40 flex-1 px-2 text-xs")}
                         />
                         <select
                           name="status"
                           defaultValue="RESOLVED"
                           aria-label="Status klaim"
-                          className="h-8 rounded-lg border border-neutral-200 bg-white px-2 text-xs"
+                          className={cn(fieldSelectCls, "h-8 px-2 text-xs")}
                         >
                           <option value="RESOLVED">Selesai</option>
                           <option value="APPROVED">Disetujui</option>
@@ -307,11 +308,11 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   </li>
                 ))}
               </ul>
-            </section>
+            </AdminCard>
           ) : null}
 
           {order.events.length > 0 ? (
-            <section className={section}>
+            <AdminCard>
               <h2 className="mb-3 text-sm font-semibold text-neutral-900">Riwayat Pengiriman</h2>
               <ul className="space-y-2.5">
                 {order.events.map((e) => (
@@ -327,14 +328,15 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   </li>
                 ))}
               </ul>
-            </section>
+            </AdminCard>
           ) : null}
 
-          <section className={section}>
-            <h2 className="mb-1 text-sm font-semibold text-neutral-900">Ulasan Pembeli</h2>
-            <p className="mb-3 text-xs text-neutral-400">
-              Satu ulasan per pesanan — tampil di halaman produk & kartu beranda.
-            </p>
+          <AdminCard
+            header={{
+              title: "Ulasan Pembeli",
+              description: "Satu ulasan per pesanan — tampil di halaman produk & kartu beranda.",
+            }}
+          >
             {order.reviews.map((r) => (
               <div key={r.id} className="mb-3 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -359,14 +361,14 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
               <input type="hidden" name="orderId" value={order.id} />
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewRating">
+                  <label className={fieldLabelCls} htmlFor="reviewRating">
                     Rating
                   </label>
                   <select
                     id="reviewRating"
                     name="rating"
                     defaultValue={order.reviews[0]?.rating ?? 5}
-                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                    className={fieldInputCls}
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
@@ -376,14 +378,14 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewProduct">
+                  <label className={fieldLabelCls} htmlFor="reviewProduct">
                     Produk yang diulas
                   </label>
                   <select
                     id="reviewProduct"
                     name="productId"
                     defaultValue={order.reviews[0]?.productId ?? order.items[0]?.productId ?? ""}
-                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                    className={fieldInputCls}
                   >
                     {productOptions.map(([pid, pname]) => (
                       <option key={pid} value={pid}>
@@ -394,7 +396,7 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="reviewBody">
+                <label className={fieldLabelCls} htmlFor="reviewBody">
                   Isi ulasan (opsional)
                 </label>
                 <textarea
@@ -403,19 +405,19 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   rows={2}
                   defaultValue={order.reviews[0]?.body ?? ""}
                   placeholder="Kualitas cetak, ketepatan waktu, pelayanan…"
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee"
+                  className={fieldTextareaCls}
                 />
               </div>
               <SubmitButton size="sm" pendingText="Menyimpan…">
                 {order.reviews.length > 0 ? "Perbarui Ulasan" : "Catat Ulasan"}
               </SubmitButton>
             </form>
-          </section>
+          </AdminCard>
         </div>
 
         {/* ── Kolom kanan ── */}
         <div className="space-y-4">
-          <section className={section}>
+          <AdminCard>
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Pelanggan & Alamat</h2>
             <p className="text-sm font-medium text-neutral-800">{order.customer.name}</p>
             <p className="text-xs text-neutral-500">
@@ -462,10 +464,10 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                 Masa klaim sampai {fmt(order.claimDeadlineAt)}.
               </p>
             ) : null}
-          </section>
+          </AdminCard>
 
           {/* Aksi kontekstual */}
-          <section className={section}>
+          <AdminCard>
             <h2 className="mb-3 text-sm font-semibold text-neutral-900">Aksi</h2>
 
             <div className="space-y-2.5">
@@ -501,7 +503,7 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   <input type="hidden" name="id" value={order.id} />
                   <input type="hidden" name="status" value="SHIPPED" />
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="courierCode">
+                    <label className={fieldLabelCls} htmlFor="courierCode">
                       Kurir
                     </label>
                     <input
@@ -509,11 +511,11 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                       name="courierCode"
                       defaultValue={order.courierCode ?? ""}
                       placeholder="mis. jne-reg / go-send"
-                      className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee"
+                      className={fieldInputCls}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="courierService">
+                    <label className={fieldLabelCls} htmlFor="courierService">
                       Layanan (opsional)
                     </label>
                     <input
@@ -521,11 +523,11 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                       name="courierService"
                       defaultValue={order.courierService ?? ""}
                       placeholder="REG / YES / EZ…"
-                      className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee"
+                      className={fieldInputCls}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-600" htmlFor="trackingNumber">
+                    <label className={fieldLabelCls} htmlFor="trackingNumber">
                       Nomor resi
                     </label>
                     <input
@@ -533,7 +535,7 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                       name="trackingNumber"
                       defaultValue={order.trackingNumber ?? ""}
                       placeholder="Resi kurir"
-                      className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 font-mono text-sm outline-none focus:border-shopee"
+                      className={cn(fieldInputCls, "font-mono")}
                     />
                   </div>
                   <SubmitButton className="w-full" pendingText="Memproses…">
@@ -596,7 +598,7 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   name="status"
                   defaultValue={order.status}
                   aria-label="Status pesanan"
-                  className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2 text-sm outline-none focus:border-shopee"
+                  className={fieldInputCls}
                 >
                   {Object.entries(ORDER_STATUS_LABEL).map(([key, label]) => (
                     <option key={key} value={key}>
@@ -609,44 +611,48 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                   defaultValue={order.courierCode ?? ""}
                   placeholder="Kode kurir"
                   aria-label="Kode kurir"
-                  className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee"
+                  className={fieldInputCls}
                 />
                 <input
                   name="courierService"
                   defaultValue={order.courierService ?? ""}
                   placeholder="Layanan"
                   aria-label="Layanan kurir"
-                  className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-shopee"
+                  className={fieldInputCls}
                 />
                 <input
                   name="trackingNumber"
                   defaultValue={order.trackingNumber ?? ""}
                   placeholder="Nomor resi"
                   aria-label="Nomor resi"
-                  className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 font-mono text-sm outline-none focus:border-shopee"
+                  className={cn(fieldInputCls, "font-mono")}
                 />
-                <SubmitButton variant="outline" className="w-full" pendingText="Menyimpan…">
-                  Simpan Perubahan
-                </SubmitButton>
+                <AdminActionBar className="mx-0 lg:mx-0 sm:px-5 lg:px-5">
+                  <SubmitButton variant="outline" className="w-full" pendingText="Menyimpan…">
+                    Simpan Perubahan
+                  </SubmitButton>
+                </AdminActionBar>
               </form>
             </details>
-          </section>
+          </AdminCard>
 
           {/* Template WhatsApp */}
-          <section className={section}>
-            <h2 className="mb-1 text-sm font-semibold text-neutral-900">Template WhatsApp</h2>
-            <p className="mb-3 text-[11px] text-neutral-400">
-              Pilih pesan yang sesuai, salin atau langsung buka WhatsApp.
-            </p>
+          <AdminCard
+            header={{
+              title: "Template WhatsApp",
+              description: "Pilih pesan yang sesuai, salin atau langsung buka WhatsApp.",
+            }}
+          >
             <WaTemplates phone={order.customer.phone} templates={waMessages} />
-          </section>
+          </AdminCard>
 
           {/* Catatan internal */}
-          <section className={section}>
-            <h2 className="mb-1 text-sm font-semibold text-neutral-900">Catatan Internal</h2>
-            <p className="mb-3 text-[11px] text-neutral-400">
-              Hanya terlihat di panel admin — mis. hasil nego desain, catatan produksi.
-            </p>
+          <AdminCard
+            header={{
+              title: "Catatan Internal",
+              description: "Hanya terlihat di panel admin — mis. hasil nego desain, catatan produksi.",
+            }}
+          >
             {order.notes.length === 0 ? (
               <p className="mb-3 rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-400">
                 Belum ada catatan.
@@ -678,13 +684,13 @@ export default async function AdminPesananDetailPage({ params, searchParams }: P
                 required
                 placeholder="Tulis catatan…"
                 aria-label="Isi catatan internal"
-                className="min-h-16 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+                className={fieldTextareaCls}
               />
               <SubmitButton size="sm" className="w-full" pendingText="Menyimpan…">
                 Tambah Catatan
               </SubmitButton>
             </form>
-          </section>
+          </AdminCard>
         </div>
       </div>
     </div>

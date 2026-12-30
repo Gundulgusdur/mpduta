@@ -8,6 +8,9 @@ import { StatCard } from "@/components/admin/stat-card";
 import { AdminBanner } from "@/components/admin/banner";
 import { OrderStatusBadge } from "@/components/admin/status-badge";
 import { AdminIcon } from "@/components/admin/icons";
+import { AdminCard } from "@/components/admin/card";
+import { AdminButtonLink } from "@/components/admin/button-link";
+import { AdminBarChart } from "@/components/admin/bar-chart";
 
 // Dashboard membaca agregat DB — blocking render.
 export const instant = false;
@@ -206,7 +209,6 @@ export default async function AdminDashboard() {
   const delivered = data.byStatus.DELIVERED ?? 0;
   const toProcess = awaitingDesign + inProduction;
   const total14 = data.series.reduce((s, d) => s + d.total, 0);
-  const maxRevenue = Math.max(1, ...data.series.map((d) => d.total));
 
   const todayLabel = now.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -224,26 +226,18 @@ export default async function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <AdminPageHeader
         title="Ringkasan Toko"
         description={`Data per ${todayLabel}`}
         actions={
           <>
-            <Link
-              href="/admin/pesanan"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-            >
-              <AdminIcon name="orders" className="h-4 w-4" />
+            <AdminButtonLink href="/admin/pesanan" icon="orders">
               Lihat Pesanan
-            </Link>
-            <Link
-              href="/admin/produk"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-            >
-              <AdminIcon name="box" className="h-4 w-4" />
+            </AdminButtonLink>
+            <AdminButtonLink href="/admin/produk" variant="primary" icon="box">
               Kelola Produk
-            </Link>
+            </AdminButtonLink>
           </>
         }
       />
@@ -323,65 +317,44 @@ export default async function AdminDashboard() {
         {/* Kolom kiri */}
         <div className="space-y-4">
           {/* Grafik penjualan 14 hari */}
-          <section className="rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-neutral-900">Penjualan 14 Hari Terakhir</h2>
-                <p className="text-xs text-neutral-400">Pesanan dibayar s.d. selesai</p>
-              </div>
-              <p className="text-right">
-                <span className="block text-[11px] text-neutral-400">Total 14 hari</span>
-                <span className="text-base font-bold tracking-tight text-neutral-900">
-                  {formatIDR(total14)}
-                </span>
-              </p>
-            </div>
-            {data.series.length === 0 ? (
-              <p className="py-10 text-center text-sm text-neutral-400">Belum ada data penjualan.</p>
-            ) : (
-              <div className="flex items-end gap-1.5 sm:gap-2">
-                {data.series.map((d) => {
-                  const pct = (d.total / maxRevenue) * 100;
-                  return (
-                    <div
-                      key={d.key}
-                      title={`${d.label}: ${formatIDR(d.total)}`}
-                      className="group flex h-40 flex-1 flex-col items-center justify-end gap-1.5"
-                    >
-                      <div className="flex h-full w-full items-end justify-center">
-                        <span
-                          className={cn(
-                            "w-full max-w-9 rounded-t-md transition-colors",
-                            d.total > 0 ? "bg-shopee group-hover:bg-shopee-dark" : "bg-neutral-100",
-                          )}
-                          style={{ height: d.total > 0 ? `${Math.max(4, pct)}%` : "3px" }}
-                        />
-                      </div>
-                      <span className="text-[9px] font-medium text-neutral-400 sm:text-[10px]">
-                        {d.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <AdminCard
+            header={{
+              title: "Penjualan 14 Hari Terakhir",
+              description: "Pesanan dibayar s.d. selesai",
+              actions: (
+                <p className="text-right">
+                  <span className="block text-[11px] text-neutral-400">Total 14 hari</span>
+                  <span className="text-base font-bold tracking-tight text-neutral-900">
+                    {formatIDR(total14)}
+                  </span>
+                </p>
+              ),
+            }}
+          >
+            <AdminBarChart
+              series={data.series.map((d) => ({ id: d.key, label: d.label, total: d.total }))}
+              formatValue={formatIDR}
+              emptyText="Belum ada data penjualan."
+            />
+          </AdminCard>
 
           {/* Pesanan terbaru */}
-          <section className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
-            <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3.5 sm:px-5">
-              <div>
-                <h2 className="text-sm font-semibold text-neutral-900">Pesanan Terbaru</h2>
-                <p className="text-xs text-neutral-400">6 pesanan terakhir masuk</p>
-              </div>
-              <Link
-                href="/admin/pesanan"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-shopee hover:underline"
-              >
-                Semua pesanan
-                <AdminIcon name="chevron-right" className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+          <AdminCard
+            header={{
+              title: "Pesanan Terbaru",
+              description: "6 pesanan terakhir masuk",
+              actions: (
+                <Link
+                  href="/admin/pesanan"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-shopee hover:underline"
+                >
+                  Semua pesanan
+                  <AdminIcon name="chevron-right" className="h-3.5 w-3.5" />
+                </Link>
+              ),
+            }}
+            padded={false}
+          >
             {data.recentOrders.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-neutral-400">Belum ada pesanan.</p>
             ) : (
@@ -407,15 +380,14 @@ export default async function AdminDashboard() {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
         </div>
 
         {/* Kolom kanan */}
         <div className="space-y-4">
           {/* Tugas pesanan */}
-          <section className="rounded-xl border border-neutral-200/80 bg-white p-4">
-            <h2 className="text-sm font-semibold text-neutral-900">Tugas Pesanan</h2>
-            <ul className="mt-2 divide-y divide-neutral-100">
+          <AdminCard header={{ title: "Tugas Pesanan" }}>
+            <ul className="divide-y divide-neutral-100">
               {tasks.map((t) => (
                 <li key={t.label}>
                   <Link
@@ -435,16 +407,14 @@ export default async function AdminDashboard() {
                 </li>
               ))}
             </ul>
-          </section>
+          </AdminCard>
 
           {/* Produk terlaris */}
-          <section className="rounded-xl border border-neutral-200/80 bg-white p-4">
-            <h2 className="text-sm font-semibold text-neutral-900">Produk Terlaris</h2>
-            <p className="text-xs text-neutral-400">30 hari terakhir</p>
+          <AdminCard header={{ title: "Produk Terlaris", description: "30 hari terakhir" }}>
             {data.topItems.length === 0 ? (
               <p className="py-5 text-sm text-neutral-400">Belum ada penjualan.</p>
             ) : (
-              <ol className="mt-3 space-y-2.5">
+              <ol className="space-y-2.5">
                 {data.topItems.map((t, i) => (
                   <li key={t.name} className="flex items-start gap-2.5 text-[13px]">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-[11px] font-bold text-neutral-500">
@@ -461,23 +431,26 @@ export default async function AdminDashboard() {
                 ))}
               </ol>
             )}
-          </section>
+          </AdminCard>
 
           {/* Stok menipis */}
-          <section className="rounded-xl border border-neutral-200/80 bg-white p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-neutral-900">Stok Menipis</h2>
-              <Link
-                href="/admin/produk"
-                className="text-xs font-medium text-neutral-400 hover:text-shopee"
-              >
-                Kelola
-              </Link>
-            </div>
+          <AdminCard
+            header={{
+              title: "Stok Menipis",
+              actions: (
+                <Link
+                  href="/admin/produk"
+                  className="text-xs font-medium text-neutral-400 hover:text-shopee"
+                >
+                  Kelola
+                </Link>
+              ),
+            }}
+          >
             {data.lowStockItems.length === 0 ? (
               <p className="py-4 text-sm text-neutral-400">Semua stok produk aktif aman.</p>
             ) : (
-              <ul className="mt-2 divide-y divide-neutral-100">
+              <ul className="divide-y divide-neutral-100">
                 {data.lowStockItems.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 py-2 text-[13px]">
                     <Link href={`/admin/produk/${p.id}`} className="min-w-0 hover:text-shopee">
@@ -496,7 +469,7 @@ export default async function AdminDashboard() {
                 ))}
               </ul>
             )}
-          </section>
+          </AdminCard>
         </div>
       </div>
     </div>

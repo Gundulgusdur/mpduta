@@ -3,6 +3,14 @@ import { getHomeContent } from "@/lib/admin/settings";
 import { saveHomeContentAction } from "@/lib/admin/actions";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
+import { AdminActionBar } from "@/components/admin/action-bar";
+import {
+  fieldInputCls,
+  fieldLabelCls,
+  fieldTextareaCls,
+  fieldHintCls,
+} from "@/components/admin/form-fields";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { SectionList } from "@/components/admin/section-list";
 import { RepeatableList } from "@/components/admin/repeatable-list";
@@ -13,12 +21,6 @@ export const instant = false;
 interface Props {
   searchParams: Promise<{ pesan?: string }>;
 }
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
-const sectionCls = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
-const noteCls = "text-[11px] leading-relaxed text-neutral-400";
 
 export default async function AdminBerandaPage({ searchParams }: Props) {
   const { pesan } = await searchParams;
@@ -47,47 +49,48 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
 
       <form action={saveHomeContentAction} className="space-y-4">
         {/* Urutan & visibilitas section */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Bagian yang Tampil</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Centang untuk menampilkan, hilangkan centang untuk menyembunyikan. Tombol ▲▼ mengatur
-            urutan di halaman utama.
-          </p>
+        <AdminCard
+          header={{
+            title: "Bagian yang Tampil",
+            description:
+              "Centang untuk menampilkan, hilangkan centang untuk menyembunyikan. Tombol ▲▼ mengatur urutan di halaman utama.",
+          }}
+        >
           <SectionList
             items={home.sections}
             hint="Section dengan list kosong (mis. testimoni tanpa baris) otomatis tidak tampil."
           />
-        </section>
+        </AdminCard>
 
         {/* Hero */}
-        <section className={sectionCls}>
+        <AdminCard>
           <h2 className="mb-3 text-sm font-semibold text-neutral-900">Hero</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className={labelCls} htmlFor="heroBadge">
+              <label className={fieldLabelCls} htmlFor="heroBadge">
                 Badge (teks kecil di atas judul)
               </label>
-              <input id="heroBadge" name="heroBadge" defaultValue={home.heroBadge} className={inputCls} />
+              <input id="heroBadge" name="heroBadge" defaultValue={home.heroBadge} className={fieldInputCls} />
             </div>
             <div>
-              <label className={labelCls} htmlFor="heroTitle">
+              <label className={fieldLabelCls} htmlFor="heroTitle">
                 Judul
               </label>
-              <input id="heroTitle" name="heroTitle" defaultValue={home.heroTitle} className={inputCls} />
+              <input id="heroTitle" name="heroTitle" defaultValue={home.heroTitle} className={fieldInputCls} />
             </div>
             <div>
-              <label className={labelCls} htmlFor="heroHighlight">
+              <label className={fieldLabelCls} htmlFor="heroHighlight">
                 Judul — bagian oranye
               </label>
               <input
                 id="heroHighlight"
                 name="heroHighlight"
                 defaultValue={home.heroHighlight}
-                className={inputCls}
+                className={fieldInputCls}
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={labelCls} htmlFor="heroSubtitle">
+              <label className={fieldLabelCls} htmlFor="heroSubtitle">
                 Subjudul
               </label>
               <textarea
@@ -95,13 +98,13 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
                 name="heroSubtitle"
                 rows={2}
                 defaultValue={home.heroSubtitle}
-                className="min-h-16 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+                className={fieldTextareaCls}
               />
             </div>
           </div>
 
           <div className="mt-4">
-            <p className={labelCls}>Poin keunggulan di bawah hero</p>
+            <p className={fieldLabelCls}>Poin keunggulan di bawah hero</p>
             <RepeatableList
               name="trustPoints"
               items={home.trustPoints.map((p) => ({ text: p }))}
@@ -110,14 +113,15 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
               addLabel="+ Tambah poin"
             />
           </div>
-        </section>
+        </AdminCard>
 
         {/* Flash sale */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Flash Sale</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Produk mana yang tampil di blok Flash Sale beranda.
-          </p>
+        <AdminCard
+          header={{
+            title: "Flash Sale",
+            description: "Produk mana yang tampil di blok Flash Sale beranda.",
+          }}
+        >
 
           <div className="grid gap-3 sm:grid-cols-2">
             <fieldset className="rounded-lg border border-neutral-200 p-3">
@@ -156,7 +160,7 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
 
             <div className="space-y-3">
               <div>
-                <label className={labelCls} htmlFor="flashBadge">
+                <label className={fieldLabelCls} htmlFor="flashBadge">
                   Label promo
                 </label>
                 <input
@@ -164,11 +168,11 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
                   name="flashBadge"
                   defaultValue={home.flashSale.badge}
                   placeholder="Harga Spesial"
-                  className={inputCls}
+                  className={fieldInputCls}
                 />
               </div>
               <div>
-                <label className={labelCls} htmlFor="flashMax">
+                <label className={fieldLabelCls} htmlFor="flashMax">
                   Maksimum produk tampil
                 </label>
                 <input
@@ -178,11 +182,11 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
                   min={1}
                   max={24}
                   defaultValue={home.flashSale.maxItems}
-                  className={inputCls}
+                  className={fieldInputCls}
                 />
               </div>
               <div>
-                <label className={labelCls} htmlFor="flashEndsAt">
+                <label className={fieldLabelCls} htmlFor="flashEndsAt">
                   Berakhir pada
                 </label>
                 <input
@@ -190,9 +194,9 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
                   name="flashEndsAt"
                   type="datetime-local"
                   defaultValue={home.flashSale.endsAt ?? ""}
-                  className={inputCls}
+                  className={fieldInputCls}
                 />
-                <p className={`mt-1 ${noteCls}`}>
+                <p className={fieldHintCls}>
                   Kosong = hitung mundur ke tengah malam (reset tiap hari).
                 </p>
               </div>
@@ -200,11 +204,11 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
           </div>
 
           <div className="mt-3">
-            <p className={labelCls}>
+            <p className={fieldLabelCls}>
               Produk dipilih ({selected.size} dipilih) — dipakai saat mode <strong>Manual</strong>
             </p>
             {products.length === 0 ? (
-              <p className={noteCls}>Katalog kosong — impor/seed dulu lewat menu Katalog.</p>
+              <p className={fieldHintCls}>Katalog kosong — impor/seed dulu lewat menu Katalog.</p>
             ) : (
               <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-lg border border-neutral-200 p-2">
                 {products.map((p) => (
@@ -226,14 +230,15 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
               </div>
             )}
           </div>
-        </section>
+        </AdminCard>
 
         {/* Strip keunggulan */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Strip Keunggulan</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Kartu keunggulan di bawah hero (ikon emoji + judul + deskripsi). Maks. 6.
-          </p>
+        <AdminCard
+          header={{
+            title: "Strip Keunggulan",
+            description: "Kartu keunggulan di bawah hero (ikon emoji + judul + deskripsi). Maks. 6.",
+          }}
+        >
           <RepeatableList
             name="trustStrip"
             items={home.trustStrip}
@@ -244,14 +249,16 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
             ]}
             max={6}
           />
-        </section>
+        </AdminCard>
 
         {/* Cara pesan */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Cara Pesan</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Blok “Cara Pesan — N Langkah” di beranda. Nomor langkah otomatis dari urutan baris.
-          </p>
+        <AdminCard
+          header={{
+            title: "Cara Pesan",
+            description:
+              "Blok “Cara Pesan — N Langkah” di beranda. Nomor langkah otomatis dari urutan baris.",
+          }}
+        >
           <RepeatableList
             name="steps"
             items={home.steps}
@@ -266,14 +273,15 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
             ]}
             max={6}
           />
-        </section>
+        </AdminCard>
 
         {/* Testimoni */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Testimoni</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Blok “Apa Kata Pelanggan” di beranda.
-          </p>
+        <AdminCard
+          header={{
+            title: "Testimoni",
+            description: "Blok “Apa Kata Pelanggan” di beranda.",
+          }}
+        >
           <RepeatableList
             name="testimonials"
             items={home.testimonials}
@@ -285,9 +293,9 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
             max={6}
             addLabel="+ Tambah testimoni"
           />
-        </section>
+        </AdminCard>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <AdminActionBar>
           <SubmitButton pendingText="Menyimpan…">Simpan Tampilan Beranda</SubmitButton>
           <a
             href="/"
@@ -296,7 +304,7 @@ export default async function AdminBerandaPage({ searchParams }: Props) {
           >
             Lihat beranda ↗
           </a>
-        </div>
+        </AdminActionBar>
       </form>
     </div>
   );

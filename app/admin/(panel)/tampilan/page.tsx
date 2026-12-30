@@ -3,6 +3,9 @@ import { saveSiteDisplayAction } from "@/lib/admin/actions";
 import { BOTTOM_NAV_ICON_OPTIONS } from "@/lib/nav";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminCard } from "@/components/admin/card";
+import { AdminActionBar } from "@/components/admin/action-bar";
+import { fieldInputCls, fieldLabelCls, fieldHintCls } from "@/components/admin/form-fields";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { RepeatableList } from "@/components/admin/repeatable-list";
 
@@ -12,12 +15,6 @@ export const instant = false;
 interface Props {
   searchParams: Promise<{ pesan?: string }>;
 }
-
-const inputCls =
-  "h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15";
-const labelCls = "mb-1 block text-xs font-medium text-neutral-600";
-const sectionCls = "rounded-xl border border-neutral-200/80 bg-white p-4 sm:p-5";
-const noteCls = "text-[11px] leading-relaxed text-neutral-400";
 
 export default async function AdminTampilanPage({ searchParams }: Props) {
   const { pesan } = await searchParams;
@@ -34,12 +31,18 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
 
       <form action={saveSiteDisplayAction} className="space-y-4">
         {/* Nav header */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Navigasi Header (desktop)</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Link di bawah logo toko. Anchor beranda memakai format <code>/#produk</code>,{" "}
-            <code>/#flash-sale</code>, <code>/#kategori</code>. Kosongkan semua = nav disembunyikan.
-          </p>
+        <AdminCard
+          header={{
+            title: "Navigasi Header (desktop)",
+            description: (
+              <>
+                Link di bawah logo toko. Anchor beranda memakai format <code>/#produk</code>,{" "}
+                <code>/#flash-sale</code>, <code>/#kategori</code>. Kosongkan semua = nav
+                disembunyikan.
+              </>
+            ),
+          }}
+        >
           <RepeatableList
             name="navLinks"
             items={display.navLinks.map((l) => ({ label: l.label, href: l.href }))}
@@ -50,15 +53,20 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
             max={8}
             addLabel="+ Tambah menu"
           />
-        </section>
+        </AdminCard>
 
         {/* Bottom nav */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Bottom Navigation (mobile)</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Menu di bagian bawah layar HP. Anchor hanya berguna untuk item beranda (href{" "}
-            <code>/</code> + hash <code>#produk</code>). Hapus semua = bottom nav hilang.
-          </p>
+        <AdminCard
+          header={{
+            title: "Bottom Navigation (mobile)",
+            description: (
+              <>
+                Menu di bagian bawah layar HP. Anchor hanya berguna untuk item beranda (href{" "}
+                <code>/</code> + hash <code>#produk</code>). Hapus semua = bottom nav hilang.
+              </>
+            ),
+          }}
+        >
           <RepeatableList
             name="bottomNav"
             items={display.bottomNav.map((b) => ({
@@ -81,14 +89,15 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
             max={5}
             addLabel="+ Tambah menu"
           />
-        </section>
+        </AdminCard>
 
         {/* Footer */}
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Footer — Layanan Pelanggan</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Kolom pertama di footer. Hapus semua baris = kolom disembunyikan.
-          </p>
+        <AdminCard
+          header={{
+            title: "Footer — Layanan Pelanggan",
+            description: "Kolom pertama di footer. Hapus semua baris = kolom disembunyikan.",
+          }}
+        >
           <RepeatableList
             name="footerLayanan"
             items={display.footerLayanan.map((l) => ({ label: l.label, href: l.href }))}
@@ -99,13 +108,18 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
             max={8}
             addLabel="+ Tambah link"
           />
-        </section>
+        </AdminCard>
 
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Footer — Tentang Kami</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Isi <strong>URL kosong</strong> untuk teks biasa (bukan link).
-          </p>
+        <AdminCard
+          header={{
+            title: "Footer — Tentang Kami",
+            description: (
+              <>
+                Isi <strong>URL kosong</strong> untuk teks biasa (bukan link).
+              </>
+            ),
+          }}
+        >
           <RepeatableList
             name="footerTentang"
             items={display.footerTentang.map((l) => ({ label: l.label, href: l.href }))}
@@ -116,13 +130,14 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
             max={8}
             addLabel="+ Tambah baris"
           />
-        </section>
+        </AdminCard>
 
-        <section className={sectionCls}>
-          <h2 className="mb-1 text-sm font-semibold text-neutral-900">Footer — Metode Pembayaran</h2>
-          <p className="mb-3 text-xs text-neutral-400">
-            Chip di kolom “Pembayaran”. Kurir diambil otomatis dari menu Pengiriman.
-          </p>
+        <AdminCard
+          header={{
+            title: "Footer — Metode Pembayaran",
+            description: "Chip di kolom “Pembayaran”. Kurir diambil otomatis dari menu Pengiriman.",
+          }}
+        >
           <RepeatableList
             name="footerPayments"
             items={display.footerPayments.map((p) => ({ text: p }))}
@@ -132,22 +147,22 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
           />
 
           <div className="mt-4">
-            <label className={labelCls} htmlFor="copyright">
+            <label className={fieldLabelCls} htmlFor="copyright">
               Teks copyright
             </label>
             <input
               id="copyright"
               name="copyright"
               defaultValue={display.copyright}
-              className={inputCls}
+              className={fieldInputCls}
             />
-            <p className={`mt-1 ${noteCls}`}>
+            <p className={fieldHintCls}>
               Token <code>{"{tahun}"}</code> = tahun berjalan, <code>{"{toko}"}</code> = nama toko.
             </p>
           </div>
-        </section>
+        </AdminCard>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <AdminActionBar>
           <SubmitButton pendingText="Menyimpan…">Simpan Tampilan</SubmitButton>
           <a
             href="/"
@@ -156,7 +171,7 @@ export default async function AdminTampilanPage({ searchParams }: Props) {
           >
             Lihat toko ↗
           </a>
-        </div>
+        </AdminActionBar>
       </form>
     </div>
   );

@@ -1,17 +1,19 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { duplicateProductAction } from "@/lib/admin/actions";
 import { ProductEditForm, type EditProduct } from "@/components/admin/product-edit-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
+import { AdminButtonLink } from "@/components/admin/button-link";
 import { AdminIcon } from "@/components/admin/icons";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 // Halaman edit membaca DB — blocking render.
 export const instant = false;
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tersimpan?: string; galat?: string }>;
+  searchParams: Promise<{ tersimpan?: string; galat?: string; duplikat?: string }>;
 }
 
 const GALAT: Record<string, string> = {
@@ -24,7 +26,7 @@ const GALAT: Record<string, string> = {
 
 export default async function AdminProdukEditPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { tersimpan, galat } = await searchParams;
+  const { tersimpan, galat, duplikat } = await searchParams;
 
   let product: EditProduct | null = null;
   let categories: { id: string; name: string }[] = [];
@@ -92,7 +94,7 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
   ];
 
   return (
-    <div>
+    <div className="space-y-4">
       <AdminPageHeader
         title={product.name}
         description={
@@ -102,31 +104,48 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
         }
         back={{ href: "/admin/produk", label: "Daftar produk" }}
         actions={
-          product.isActive ? (
-            <Link
-              href={`/produk/${product.slug}`}
-              target="_blank"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-300 hover:text-neutral-900"
-            >
-              Lihat di toko
-              <AdminIcon name="external" className="h-3.5 w-3.5" />
-            </Link>
-          ) : (
-            <span className="inline-flex h-9 items-center rounded-lg bg-neutral-100 px-3.5 text-xs font-semibold text-neutral-500">
-              Tersembunyi dari toko
-            </span>
-          )
+          <>
+            <form action={duplicateProductAction}>
+              <input type="hidden" name="id" value={product.id} />
+              <SubmitButton
+                variant="outline"
+                size="md"
+                pendingText="Menduplikat…"
+                confirm="Duplikat produk ini? Salinan dibuat tersembunyi dari toko."
+                title="Duplikat produk — salin varian, tier & foto"
+              >
+                <AdminIcon name="copy" className="h-3.5 w-3.5" />
+                Duplikat
+              </SubmitButton>
+            </form>
+            {product.isActive ? (
+              <AdminButtonLink href={`/produk/${product.slug}`} target="_blank" iconRight="external">
+                Lihat di toko
+              </AdminButtonLink>
+            ) : (
+              <span className="inline-flex h-9 items-center rounded-lg bg-neutral-100 px-3.5 text-xs font-semibold text-neutral-500">
+                Tersembunyi dari toko
+              </span>
+            )}
+          </>
         }
       />
 
       {galat ? (
-        <AdminBanner tone="error" className="mb-4">
+        <AdminBanner tone="error">
           {GALAT[galat] ?? "Gagal menyimpan perubahan — coba lagi."}
         </AdminBanner>
       ) : null}
 
+      {duplikat === "1" ? (
+        <AdminBanner tone="success">
+          Duplikat berhasil — salinan dibuat <strong>tersembunyi dari toko</strong>. Lengkapi
+          harga, stok &amp; foto, lalu aktifkan lewat checkbox <em>Tampilkan di toko</em>.
+        </AdminBanner>
+      ) : null}
+
       {/* Checklist kesiapan tayang */}
-      <div className="mb-4 flex flex-wrap items-center gap-1.5 rounded-xl border border-neutral-200/80 bg-white px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-neutral-200/80 bg-white px-3 py-2.5">
         <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
           Kesiapan tayang
         </span>
@@ -148,7 +167,7 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
       <ProductEditForm
         product={product}
         categories={categories}
-        saved={tersimpan === "1"}
+        saved={tersimpan === "1" && duplikat !== "1"}
         uploadEnabled={uploadEnabled}
       />
     </div>

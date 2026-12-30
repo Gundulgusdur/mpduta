@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "accent" | "outline" | "danger" | "ghost";
-type Size = "sm" | "md" | "lg";
+type Size = "xs" | "sm" | "md" | "lg";
 
 const BASE =
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:pointer-events-none disabled:opacity-60";
@@ -19,6 +19,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
+  xs: "h-7 px-2 text-xs",
   sm: "h-8 px-3 text-xs",
   md: "h-9 px-4 text-sm",
   lg: "h-10 px-5 text-sm",

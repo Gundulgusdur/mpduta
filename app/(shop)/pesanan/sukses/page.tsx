@@ -6,6 +6,7 @@ import { formatIDR, ORDER_STATUS_LABEL } from "@/lib/format";
 import { getStoreProfile } from "@/lib/admin/settings";
 import { getCustomerSession } from "@/lib/customer-session";
 import { customerLoginAction } from "@/lib/customer/actions";
+import { midtransMode } from "@/lib/midtrans";
 import { PayButton } from "@/components/shop/pay-button";
 import { TransferButton } from "@/components/shop/transfer-button";
 
@@ -96,6 +97,10 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
   }
 
   const manualPayment = order.payments.find((p) => p.method === "transfer_manual");
+
+  // Gateway belum production (belum approve / sandbox) → transfer bank 0% jadi jalur utama.
+  const gatewayMode = midtransMode();
+  const gatewayLive = gatewayMode === "live";
 
   const waText = encodeURIComponent(
     `Halo, saya baru membuat pesanan *${order.number}* di Duta Sablon Cup. Mohon konfirmasi desain & pembayaran. Terima kasih!`,
@@ -192,27 +197,67 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
               </p>
             ) : null}
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-neutral-200 p-3.5">
-                <p className="text-xs font-semibold text-neutral-800">QRIS / Virtual Account / e-wallet</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
-                  Bayar online lewat Midtrans — status pesanan otomatis diperbarui. Batas 24 jam.
-                </p>
-                <div className="mt-3">
-                  <PayButton orderNumber={order.number} label="Bayar Online" className="w-full" />
-                </div>
-              </div>
-              <div className="rounded-xl border border-neutral-200 p-3.5">
-                <p className="text-xs font-semibold text-neutral-800">Transfer Bank — 0% biaya</p>
-                <div className="mt-2">
-                  <TransferButton
-                    orderNumber={order.number}
-                    showInstructions
-                    bankName={profile.bankName}
-                    bankAccount={profile.bankAccount}
-                    amount={formatIDR(String(order.grandTotal))}
-                  />
-                </div>
-              </div>
+              {gatewayLive ? (
+                <>
+                  <div className="rounded-xl border border-neutral-200 p-3.5">
+                    <p className="text-xs font-semibold text-neutral-800">QRIS / Virtual Account / e-wallet</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+                      Bayar online lewat Midtrans — status pesanan otomatis diperbarui. Batas 24 jam.
+                    </p>
+                    <div className="mt-3">
+                      <PayButton orderNumber={order.number} label="Bayar Online" className="w-full" />
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-neutral-200 p-3.5">
+                    <p className="text-xs font-semibold text-neutral-800">Transfer Bank — 0% biaya</p>
+                    <div className="mt-2">
+                      <TransferButton
+                        orderNumber={order.number}
+                        showInstructions
+                        bankName={profile.bankName}
+                        bankAccount={profile.bankAccount}
+                        amount={formatIDR(String(order.grandTotal))}
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Transfer bank = jalur utama selama gateway belum aktif */}
+                  <div className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3.5">
+                    <p className="text-xs font-semibold text-neutral-800">
+                      🏦 Transfer Bank — 0% biaya <span className="text-neutral-400">(utama)</span>
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+                      Pembayaran online QRIS/VA/e-wallet{" "}
+                      {gatewayMode === "sandbox"
+                        ? "dalam mode uji (sandbox) — aktif penuh setelah gateway disetujui."
+                        : "segera aktif setelah gateway Midtrans disetujui."}{" "}
+                      Batas 24 jam.
+                    </p>
+                    <div className="mt-2">
+                      <TransferButton
+                        orderNumber={order.number}
+                        showInstructions
+                        bankName={profile.bankName}
+                        bankAccount={profile.bankAccount}
+                        amount={formatIDR(String(order.grandTotal))}
+                      />
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-neutral-200 p-3.5">
+                    <p className="text-xs font-semibold text-neutral-800">QRIS / Virtual Account / e-wallet</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+                      {gatewayMode === "sandbox"
+                        ? "Mode uji (sandbox) — untuk pengujian sebelum gateway aktif. Batas 24 jam."
+                        : "Segera aktif — pembayaran online menyusul saat gateway disetujui."}
+                    </p>
+                    <div className="mt-3">
+                      <PayButton orderNumber={order.number} label="Bayar Online" className="w-full" />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}
@@ -228,7 +273,16 @@ export default async function PesananSuksesPage({ searchParams }: Props) {
             setelah desain disepakati.
           </li>
           <li>
-            Bayar lewat <strong>QRIS/VA/e-wallet</strong> atau <strong>transfer bank 0%</strong> — batas 24 jam.
+            {gatewayLive ? (
+              <>
+                Bayar lewat <strong>QRIS/VA/e-wallet</strong> atau <strong>transfer bank 0%</strong> — batas 24 jam.
+              </>
+            ) : (
+              <>
+                Bayar lewat <strong>transfer bank 0%</strong> — batas 24 jam. Pembayaran online
+                (QRIS/VA/e-wallet) segera aktif.
+              </>
+            )}
           </li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">

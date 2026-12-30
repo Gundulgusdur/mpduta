@@ -1,7 +1,11 @@
 import Papa from "papaparse";
+import * as XLSX from "xlsx";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
+
+/** Isi file impor: teks (CSV) atau biner (XLSX/XLS). */
+export type RowSource = string | Uint8Array;
 
 // ─── Util ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +36,15 @@ export interface ImportSummary {
 
 type Row = Record<string, string>;
 
-function readRows(csv: string): { rows: Row[]; errors: ImportRowError[] } {
+/** Dispach berdasarkan nama file (.xlsx/.xls → SheetJS; selain itu → Papa CSV). */
+function readRows(source: RowSource, filename: string): { rows: Row[]; errors: ImportRowError[] } {
+  if (/\.(xlsx|xls)$/i.test(filename) || typeof source !== "string") {
+    return readRowsXlsx(source);
+  }
+  return readRowsCsv(source);
+}
+
+function readRowsCsv(csv: string): { rows: Row[]; errors: ImportRowError[] } {
   const parsed = Papa.parse<Row>(csv, {
     header: true,
     skipEmptyLines: "greedy",
@@ -57,6 +69,57 @@ function readRows(csv: string): { rows: Row[]; errors: ImportRowError[] } {
     return row;
   });
   return { rows, errors };
+}
+
+function cellText(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v).trim();
+}
+
+/** Baca sheet pertama workbook XLSX — header baris pertama, hasil Row[] identik dengan CSV. */
+function readRowsXlsx(source: RowSource): { rows: Row[]; errors: ImportRowError[] } {
+  const bytes = typeof source === "string" ? new TextEncoder().encode(source) : source;
+  let matrix: unknown[][];
+  try {
+    const wb = XLSX.read(bytes, { type: "array" });
+    const sheetName = wb.SheetNames[0];
+    const ws = sheetName ? wb.Sheets[sheetName] : undefined;
+    if (!ws) return { rows: [], errors: [{ message: "sheet pertama tidak ditemukan / kosong" }] };
+    matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, {
+      header: 1,
+      raw: false,
+      defval: "",
+      blankrows: false,
+    });
+  } catch (err) {
+    return {
+      rows: [],
+      errors: [{ message: `gagal membaca file Excel — ${err instanceof Error ? err.message : "format tidak dikenal"}` }],
+    };
+  }
+
+  const [headerRow, ...dataRows] = matrix;
+  const headers = (headerRow ?? []).map((h) =>
+    String(h ?? "")
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .toLowerCase(),
+  );
+  if (headers.every((h) => !h)) {
+    return { rows: [], errors: [{ message: "baris header kosong — periksa file Excel" }] };
+  }
+
+  const rows: Row[] = [];
+  for (const r of dataRows) {
+    if (!r || r.every((c) => cellText(c) === "")) continue; // baris kosong
+    const row: Row = {};
+    headers.forEach((h, idx) => {
+      if (h) row[h] = cellText(r[idx]);
+    });
+    rows.push(row);
+  }
+  return { rows, errors: [] };
 }
 
 async function uniqueSlug(base: string): Promise<string> {
@@ -85,10 +148,10 @@ async function uniqueSlug(base: string): Promise<string> {
  * (produk baru default aktif); `tidak` menyembunyikan produk dari storefront.
  */
 export async function importCatalog(
-  csv: string,
+  source: RowSource,
   filename = "katalog.csv",
 ): Promise<ImportSummary> {
-  const { rows, errors } = readRows(csv);
+  const { rows, errors } = readRows(source, filename);
   const groups = new Map<string, { rows: Row[]; firstLine: number }>();
 
   rows.forEach((row, i) => {
@@ -285,9 +348,10 @@ export async function importCatalog(
  * bundle_sku, name, description, price, item_sku, item_variant_sku, item_qty
  */
 export async function importBundles(
-  csv: string,
+  source: RowSource,
+  filename = "bundles.csv",
 ): Promise<{ created: number; updated: number; errors: ImportRowError[] }> {
-  const { rows, errors } = readRows(csv);
+  const { rows, errors } = readRows(source, filename);
   const groups = new Map<string, Row[]>();
   rows.forEach((row, i) => {
     if (!row.bundle_sku) {
