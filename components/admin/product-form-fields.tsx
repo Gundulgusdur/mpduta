@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { normalizeImageUrl } from "@/lib/format";
 import { AdminIcon } from "./icons";
 import { fieldInputCls, fieldLabelCls } from "./form-fields";
 
@@ -367,7 +368,7 @@ export function PhotosEditor({ initialUrls, uploadEnabled }: PhotosEditorProps) 
   const [newImageUrl, setNewImageUrl] = useState("");
 
   function addImageUrl() {
-    const url = newImageUrl.trim();
+    const url = normalizeImageUrl(newImageUrl);
     if (!url || images.includes(url)) return;
     setImages((list) => [...list, url]);
     setNewImageUrl("");
@@ -472,6 +473,13 @@ export function PhotosEditor({ initialUrls, uploadEnabled }: PhotosEditorProps) 
               Tambah
             </button>
           </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+            Pakai URL <strong>Raw</strong> GitHub atau path folder{" "}
+            <code className="rounded bg-neutral-100 px-1">public/</code> (mis.{" "}
+            <code className="rounded bg-neutral-100 px-1">/images/products/foto.png</code>).
+            Address-bar <code className="rounded bg-neutral-100 px-1">/blob/</code> tidak dirender —
+            otomatis dikonversi saat menekan Tambah.
+          </p>
         </div>
         <div>
           <label className={fieldLabelCls} htmlFor="imageFiles">

@@ -2,7 +2,7 @@ import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { slugify } from "@/lib/format";
+import { normalizeImageUrl, slugify } from "@/lib/format";
 
 /** Isi file impor: teks (CSV) atau biner (XLSX/XLS). */
 export type RowSource = string | Uint8Array;
@@ -256,11 +256,17 @@ export async function importCatalog(
             },
           });
           if (row.image_url) {
-            images.push({ productId: product.id, variantId: variant.id, url: row.image_url });
+            images.push({
+              productId: product.id,
+              variantId: variant.id,
+              url: normalizeImageUrl(row.image_url),
+            });
           }
         } else {
           // baris level produk tanpa varian
-          if (row.image_url) images.push({ productId: product.id, url: row.image_url });
+          if (row.image_url) {
+            images.push({ productId: product.id, url: normalizeImageUrl(row.image_url) });
+          }
         }
 
         // tier harga (level produk atau varian)

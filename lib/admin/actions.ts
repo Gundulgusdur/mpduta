@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { put } from "@vercel/blob";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { slugify } from "@/lib/format";
+import { normalizeImageUrl, slugify } from "@/lib/format";
 import {
   DEFAULT_SETTINGS,
   parseStoreSettings,
@@ -269,8 +269,11 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     });
   }
 
-  // ── Foto: daftar URL dari form (berurutan) + file upload (Vercel Blob)
-  const urls = formData.getAll("imageUrl").map((v) => String(v).trim()).filter(Boolean);
+  // ── Foto: daftar URL dari form (URL GitHub /blob/ dinormalkan ke raw) + file upload (Vercel Blob)
+  const urls = formData
+    .getAll("imageUrl")
+    .map((v) => normalizeImageUrl(String(v)))
+    .filter(Boolean);
   const files = formData
     .getAll("imageFiles")
     .filter((f): f is File => f instanceof File && f.size > 0);
@@ -443,8 +446,11 @@ export async function createProductAction(formData: FormData): Promise<void> {
     });
   }
 
-  // ── Foto: daftar URL (berurutan) + file upload (Vercel Blob)
-  const urls = formData.getAll("imageUrl").map((v) => String(v).trim()).filter(Boolean);
+  // ── Foto: daftar URL (URL GitHub /blob/ dinormalkan ke raw) + file upload (Vercel Blob)
+  const urls = formData
+    .getAll("imageUrl")
+    .map((v) => normalizeImageUrl(String(v)))
+    .filter(Boolean);
   const files = formData
     .getAll("imageFiles")
     .filter((f): f is File => f instanceof File && f.size > 0);

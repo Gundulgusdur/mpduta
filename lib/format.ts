@@ -18,6 +18,27 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * Normalisasi URL gambar GitHub ke format raw (byte gambar) yang bisa
+ * dirender <img>:
+ * github.com/<user>/<repo>/blob/<branch>/<path> →
+ * raw.githubusercontent.com/<user>/<repo>/<branch>/<path>
+ *
+ * URL address-bar `/blob/` adalah halaman HTML viewer — gagal dirender
+ * sebagai gambar. Variant `/raw/` ikut dinormalkan (redirect ke host raw).
+ * Path aplikasi (`/images/...`), URL host lain, dan URL kosong lolos apa adanya.
+ */
+export function normalizeImageUrl(raw: string): string {
+  const url = raw.trim();
+  if (!url) return url;
+  const m = /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/i.exec(url);
+  if (m) {
+    const [, user, repo, path] = m;
+    return `https://raw.githubusercontent.com/${user}/${repo}/${path}`;
+  }
+  return url;
+}
+
 /** Nomor pesanan: DSC-YYYYMMDD-NNNN (Duta Sablon Cup). */
 export function makeOrderNumber(seq: number, date: Date = new Date()): string {
   const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
