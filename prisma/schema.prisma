@@ -429,3 +429,60 @@ model SiteSetting {
   value     Json
   updatedAt DateTime @updatedAt
 }
+
+// ─── Media (foto produk & logo — disimpan di database) ──────────────────────
+
+/// Bytes gambar asli (sudah dikompres WebP oleh sharp). URL publik:
+/// /api/media/<id>. Dipakai kolom ProductImage.url & logo toko.
+model Media {
+  id        String   @id @default(cuid())
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+// ─── Akun admin & keamanan login ────────────────────────────────────────────
+
+enum AdminRole {
+  OWNER
+  ADMIN
+}
+
+model AdminUser {
+  id             String    @id @default(cuid())
+  username       String    @unique
+  name           String
+  passwordHash   String
+  role           AdminRole @default(ADMIN)
+  isActive       Boolean   @default(true)
+  /// Dinaikkan saat password direset/diubah → membatalkan semua sesi lama.
+  sessionVersion Int       @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/// Rate limit persisten (bekerja lintas instance serverless).
+/// key = "ip:<hmac>" | "user:<username>" | "login:ip+user".
+model LoginThrottle {
+  key          String    @id
+  count        Int       @default(0)
+  windowStart  DateTime  @default(now())
+  blockedUntil DateTime?
+  /// Jumlah blokir sebelumnya — durasi blokir berulang naik eksponensial.
+  blocks       Int       @default(0)
+}
+
+/// Riwayat percobaan login admin (audit singkat).
+model AdminLoginLog {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  username  String
+  ipHash    String
+  userAgent String?
+  result    String // SUCCESS | FAILED | LOCKED
+  userId    String?
+
+  @@index([at])
+}

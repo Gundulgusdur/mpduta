@@ -10,10 +10,9 @@ const GALAT: Record<string, string> = {
   nama: "Nama produk wajib diisi.",
   sku: "SKU sudah dipakai produk lain — gunakan SKU berbeda atau kosongkan untuk dibuat otomatis.",
   simpan: "Gagal menyimpan produk — coba lagi.",
-  blob: "Upload file butuh BLOB_READ_WRITE_TOKEN di lingkungan ini. Tambahkan foto lewat URL atau isi token Vercel Blob.",
   foto: "File harus berupa gambar maksimal 5 MB per file.",
   "foto-banyak": "Maksimal 6 file per simpan.",
-  upload: "Upload ke Vercel Blob gagal — coba lagi.",
+  upload: "Gagal memproses gambar — coba file gambar lain (JPG/PNG/WebP).",
 };
 
 interface Props {
@@ -32,8 +31,6 @@ export default async function AdminProdukTambahPage({ searchParams }: Props) {
     // DB belum siap — form tetap tampil tanpa kategori
   }
 
-  const uploadEnabled = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-
   return (
     <div>
       <AdminPageHeader
@@ -48,7 +45,7 @@ export default async function AdminProdukTambahPage({ searchParams }: Props) {
         </AdminBanner>
       ) : null}
 
-      <ProductCreateForm categories={categories} uploadEnabled={uploadEnabled} />
+      <ProductCreateForm categories={categories} />
     </div>
   );
 }

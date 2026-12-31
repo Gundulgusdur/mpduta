@@ -18,10 +18,9 @@ interface Props {
 
 const GALAT: Record<string, string> = {
   simpan: "Gagal menyimpan perubahan — coba lagi.",
-  blob: "Upload file butuh BLOB_READ_WRITE_TOKEN di lingkungan ini. Tambahkan foto lewat URL atau isi token Vercel Blob.",
   foto: "File harus berupa gambar maksimal 5 MB per file.",
   "foto-banyak": "Maksimal 6 file per simpan.",
-  upload: "Upload ke Vercel Blob gagal — coba lagi.",
+  upload: "Gagal memproses gambar — coba file gambar lain (JPG/PNG/WebP).",
 };
 
 export default async function AdminProdukEditPage({ params, searchParams }: Props) {
@@ -82,8 +81,6 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
   }
 
   if (!product) notFound();
-
-  const uploadEnabled = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
   const checks = [
     { ok: product.basePrice > 0, label: "Harga dasar terisi" },
@@ -168,7 +165,6 @@ export default async function AdminProdukEditPage({ params, searchParams }: Prop
         product={product}
         categories={categories}
         saved={tersimpan === "1" && duplikat !== "1"}
-        uploadEnabled={uploadEnabled}
       />
     </div>
   );

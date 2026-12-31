@@ -72,7 +72,11 @@ variant_price_override, tier_min_qty, tier_price_per_unit, image_url
 ## Upload & Duplikat Produk (Panel Admin)
 
 - **/admin/produk/tambah** — satu langkah: info dasar, harga, varian, tier grosir
-  (preset 12/24/50/100), dan foto (upload file Vercel Blob atau URL).
+  (preset 12/24/50/100), dan foto (upload file langsung atau URL).
+- **Upload foto & logo langsung** — file dipilih di form produk/logo, dikompres
+  otomatis (WebP, maks. 1600 px) dengan `sharp`, lalu disimpan di tabel `Media`
+  database dan disajikan lewat `/api/media/<id>`. Tanpa token layanan eksternal;
+  berlaku di lokal maupun Vercel. Input URL tetap tersedia sebagai alternatif.
 - **Duplikat produk** — tombol di daftar produk & halaman edit: menyalin produk +
   varian + tier + foto; salinan lahir tersembunyi dari toko sampai dilengkapi.
 
@@ -97,6 +101,26 @@ kelas kartu/input/tombol di dalam halaman:
 
 Konvensi: root halaman `space-y-4`; banner tanpa margin manual; search toolbar
 lebar `w-56`; tombol aksi baris tabel `size="xs"`.
+
+## Akun Admin & Keamanan Login
+
+- **Multi-akun** di tabel `AdminUser` (role `OWNER` / `ADMIN`, password hash scrypt).
+  Akun OWNER pertama dibuat otomatis dari env `ADMIN_USERNAME` (default `admin`) +
+  `ADMIN_PASSWORD` saat tabel masih kosong — setelah itu kelola dari **/admin/akun**
+  (tambah akun, ubah role, reset password, aktif/nonaktif — khusus OWNER).
+- **Ganti password sendiri** di /admin/akun; menaikkan `sessionVersion` sehingga
+  semua sesi lain otomatis berakhir.
+- **Sesi** cookie `dsc_admin_session` (HMAC, `httpOnly`, `Secure` di production,
+  `SameSite=Lax`) berlaku **24 jam sliding** — `proxy.ts` menyegarkan cookie saat
+  sisa umur < 12 jam. Setiap request memverifikasi ulang ke DB (akun aktif +
+  `sessionVersion`), jadi menonaktifkan akun langsung mencabut aksesnya.
+- **Anti brute-force** (persisten di DB `LoginThrottle`, bekerja lintas instance
+  Vercel): maks. 5 gagal / 15 menit per akun → terkunci 15 menit; maks. 10
+  percobaan / 15 menit per IP; blokir berulang naik eksponensial (maks. 24 jam).
+  Semua percobaan tercatat di `AdminLoginLog` (IP di-hash, tampil di /admin/akun).
+- Header keamanan (`next.config.ts`): HSTS, `X-Frame-Options: DENY`, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`; `/admin/*` & `/api/admin/*` diberi
+  `X-Robots-Tag: noindex` + `Cache-Control: no-store`.
 
 ## Pembayaran (Menunggu Approval Midtrans)
 

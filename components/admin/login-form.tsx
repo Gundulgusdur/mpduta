@@ -12,6 +12,24 @@ export function LoginForm() {
   return (
     <form action={formAction} className="space-y-3">
       <div className="space-y-1">
+        <label htmlFor="username" className="text-xs font-medium text-neutral-600">
+          Username Admin
+        </label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autoFocus
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="admin"
+          required
+          className="h-10 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
+        />
+      </div>
+
+      <div className="space-y-1">
         <label htmlFor="password" className="text-xs font-medium text-neutral-600">
           Password Admin
         </label>
@@ -19,9 +37,9 @@ export function LoginForm() {
           id="password"
           name="password"
           type="password"
-          autoFocus
           autoComplete="current-password"
           placeholder="••••••••••••"
+          required
           className="h-10 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm outline-none focus:border-shopee focus:ring-2 focus:ring-shopee/15"
         />
       </div>

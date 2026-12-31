@@ -21,9 +21,8 @@ interface Props {
 }
 
 const GALAT_LABEL: Record<string, string> = {
-  blob: "Upload file butuh BLOB_READ_WRITE_TOKEN (Vercel Blob). Sementara isi URL/path logo saja.",
   logo: "File logo harus berupa gambar maksimal 2 MB.",
-  upload: "Gagal mengunggah logo. Coba lagi.",
+  upload: "Gagal memproses logo — coba file gambar lain (PNG/JPG/WebP).",
   maps: "Link Google Maps tidak valid. Gunakan link dari maps.google.com / maps.app.goo.gl.",
   embed: "Kode/URL sematan Google Maps tidak valid. Salin dari Google Maps → Bagikan → Sematkan peta.",
 };
@@ -105,9 +104,9 @@ export default async function AdminTokoPage({ searchParams }: Props) {
                 </div>
               </div>
               <p className={fieldHintCls}>
-                Dipakai di header, footer, dan halaman login admin. Unggah file (maks 2 MB) atau
-                isi URL/path; kosongkan = tetap logo sekarang. Ikon tab browser (favicon) memakai
-                logo bawaan situs.
+                Dipakai di header, footer, dan halaman login admin. Unggah file (maks 2 MB,
+                otomatis dikompres & disimpan) atau isi URL/path; kosongkan = tetap logo
+                sekarang. Ikon tab browser (favicon) memakai logo bawaan situs.
               </p>
             </div>
           </div>

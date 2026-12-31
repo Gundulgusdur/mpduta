@@ -132,6 +132,8 @@ export default async function ProdukPage({ params }: Props) {
               <img
                 src={galleryImages[0]}
                 alt={product.name}
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -153,6 +155,8 @@ export default async function ProdukPage({ params }: Props) {
                   key={url}
                   src={url}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="h-16 w-16 rounded-xl border border-neutral-200 object-cover hover:border-shopee"
                 />
               ))}

@@ -66,7 +66,6 @@ interface Props {
   product: EditProduct;
   categories: EditCategory[];
   saved?: boolean;
-  uploadEnabled?: boolean;
 }
 
 function toVariantRow(v: EditVariant): VariantRow {
@@ -81,7 +80,7 @@ function toVariantRow(v: EditVariant): VariantRow {
   };
 }
 
-export function ProductEditForm({ product, categories, saved, uploadEnabled }: Props) {
+export function ProductEditForm({ product, categories, saved }: Props) {
   return (
     <form action={saveProductAction} className="space-y-4">
       <input type="hidden" name="id" value={product.id} />
@@ -223,7 +222,7 @@ export function ProductEditForm({ product, categories, saved, uploadEnabled }: P
       {/* Varian, tier & foto — editor bersama dengan form tambah produk */}
       <VariantsEditor initial={product.variants.map(toVariantRow)} />
       <TiersEditor initial={product.tiers} />
-      <PhotosEditor initialUrls={product.images.map((i) => i.url)} uploadEnabled={Boolean(uploadEnabled)} />
+      <PhotosEditor initialUrls={product.images.map((i) => i.url)} />
 
       {/* Aksi */}
       <AdminActionBar>

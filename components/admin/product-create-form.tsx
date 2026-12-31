@@ -13,7 +13,6 @@ import { PhotosEditor, TiersEditor, VariantsEditor } from "./product-form-fields
 
 interface Props {
   categories: { id: string; name: string }[];
-  uploadEnabled: boolean;
 }
 
 /**
@@ -21,7 +20,7 @@ interface Props {
  * tier harga (dengan preset 12/24/50/100), dan foto (file/URL) — semua
  * tersimpan dalam satu langkah, lalu diarahkan ke halaman edit.
  */
-export function ProductCreateForm({ categories, uploadEnabled }: Props) {
+export function ProductCreateForm({ categories }: Props) {
   return (
     <form action={createProductAction} className="space-y-4">
       {/* Informasi dasar */}
@@ -155,7 +154,7 @@ export function ProductCreateForm({ categories, uploadEnabled }: Props) {
       {/* Varian, tier & foto — editor bersama dengan form edit */}
       <VariantsEditor initial={[]} />
       <TiersEditor initial={[]} />
-      <PhotosEditor initialUrls={[]} uploadEnabled={uploadEnabled} />
+      <PhotosEditor initialUrls={[]} />
 
       {/* Aksi */}
       <AdminActionBar>

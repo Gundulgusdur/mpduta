@@ -13,6 +13,8 @@ interface NavItem {
   icon: AdminIconName;
   exact?: boolean;
   badge?: "orders" | "complaints";
+  /** Hanya tampil untuk admin dengan role OWNER. */
+  ownerOnly?: boolean;
 }
 
 interface NavGroup {
@@ -62,9 +64,19 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Sistem",
-    items: [{ href: "/admin/pengaturan", label: "Pengaturan", icon: "settings" }],
+    items: [
+      { href: "/admin/akun", label: "Akun Admin", icon: "users", ownerOnly: true },
+      { href: "/admin/pengaturan", label: "Pengaturan", icon: "settings" },
+    ],
   },
 ];
+
+function visibleGroups(role: "OWNER" | "ADMIN"): NavGroup[] {
+  return NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => !item.ownerOnly || role === "OWNER"),
+  })).filter((g) => g.items.length > 0);
+}
 
 export interface AdminBadges {
   orders?: number;
@@ -74,6 +86,7 @@ export interface AdminBadges {
 interface Props {
   storeName: string;
   badges: AdminBadges;
+  role: "OWNER" | "ADMIN";
   children: ReactNode;
 }
 
@@ -85,14 +98,17 @@ function isItemActive(item: NavItem, pathname: string): boolean {
 function SidebarContent({
   storeName,
   badges,
+  role,
   pathname,
   onNavigate,
 }: {
   storeName: string;
   badges: AdminBadges;
+  role: "OWNER" | "ADMIN";
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const groups = visibleGroups(role);
   return (
     <>
       <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-neutral-200 px-4">
@@ -115,7 +131,7 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Navigasi admin" className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
-        {NAV_GROUPS.map((group, gi) => (
+        {groups.map((group, gi) => (
           <div key={group.label ?? `group-${gi}`}>
             {group.label ? (
               <p className="px-2.5 pb-1 pt-3.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
@@ -175,8 +191,9 @@ function SidebarContent({
   );
 }
 
-export function AdminShell({ storeName, badges, children }: Props) {
+export function AdminShell({ storeName, badges, role, children }: Props) {
   const pathname = usePathname() ?? "";
+  const flatItems = visibleGroups(role).flatMap((g) => g.items);
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
 
@@ -200,7 +217,6 @@ export function AdminShell({ storeName, badges, children }: Props) {
     };
   }, [open]);
 
-  const flatItems = NAV_GROUPS.flatMap((g) => g.items);
   const currentItem =
     flatItems.find((i) => isItemActive(i, pathname)) ??
     (pathname.startsWith("/admin/cari") ? { label: "Pencarian" } : null);
@@ -209,7 +225,7 @@ export function AdminShell({ storeName, badges, children }: Props) {
     <div className="min-h-screen bg-background">
       {/* Sidebar desktop */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-neutral-200 bg-white lg:flex xl:w-64">
-        <SidebarContent storeName={storeName} badges={badges} pathname={pathname} />
+        <SidebarContent storeName={storeName} badges={badges} role={role} pathname={pathname} />
       </aside>
 
       {/* Drawer mobile */}
@@ -237,6 +253,7 @@ export function AdminShell({ storeName, badges, children }: Props) {
             <SidebarContent
               storeName={storeName}
               badges={badges}
+              role={role}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
             />

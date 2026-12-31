@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { normalizeImageUrl } from "@/lib/format";
 import { AdminIcon } from "./icons";
 import { fieldInputCls, fieldLabelCls } from "./form-fields";
@@ -359,13 +359,31 @@ export function VariantsEditor({ initial }: { initial: VariantRow[] }) {
 
 interface PhotosEditorProps {
   initialUrls: string[];
-  /** False saat BLOB_READ_WRITE_TOKEN belum diisi — upload file dinonaktifkan. */
-  uploadEnabled: boolean;
 }
 
-export function PhotosEditor({ initialUrls, uploadEnabled }: PhotosEditorProps) {
+export function PhotosEditor({ initialUrls }: PhotosEditorProps) {
   const [images, setImages] = useState<string[]>(initialUrls);
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [picked, setPicked] = useState<{ name: string; preview: string }[]>([]);
+
+  // Bersihkan object URL preview saat pilihan berubah / komponen dilepas.
+  useEffect(() => {
+    return () => {
+      for (const p of picked) URL.revokeObjectURL(p.preview);
+    };
+  }, [picked]);
+
+  function onPickFiles(list: FileList | null) {
+    if (!list || list.length === 0) {
+      setPicked([]);
+      return;
+    }
+    setPicked(
+      Array.from(list)
+        .slice(0, 6)
+        .map((f) => ({ name: f.name, preview: URL.createObjectURL(f) })),
+    );
+  }
 
   function addImageUrl() {
     const url = normalizeImageUrl(newImageUrl);
@@ -402,7 +420,7 @@ export function PhotosEditor({ initialUrls, uploadEnabled }: PhotosEditorProps) 
               <input type="hidden" name="imageUrl" value={url} />
               <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-100 bg-neutral-50">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-1 text-xs text-neutral-600">{url}</p>
@@ -491,18 +509,28 @@ export function PhotosEditor({ initialUrls, uploadEnabled }: PhotosEditorProps) 
             type="file"
             accept="image/*"
             multiple
-            disabled={!uploadEnabled}
-            className="block w-full text-xs text-neutral-500 file:mr-2.5 file:rounded-lg file:border-0 file:bg-ink file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+            onChange={(e) => onPickFiles(e.target.files)}
+            className="block w-full text-xs text-neutral-500 file:mr-2.5 file:rounded-lg file:border-0 file:bg-ink file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-neutral-800"
           />
-          {!uploadEnabled ? (
-            <p className="mt-1 text-[11px] text-amber-600">
-              Upload file belum aktif (BLOB_READ_WRITE_TOKEN belum diisi) — gunakan URL.
-            </p>
-          ) : (
-            <p className="mt-1 text-[11px] text-neutral-400">
-              File diunggah ke Vercel Blob saat tombol simpan ditekan.
-            </p>
-          )}
+          <p className="mt-1 text-[11px] text-neutral-400">
+            Foto dikompres otomatis & disimpan saat tombol simpan ditekan. Maks. 6 file
+            sekaligus, @5 MB (JPG/PNG/WebP).
+          </p>
+          {picked.length > 0 ? (
+            <div className="mt-2">
+              <p className="mb-1 text-[11px] font-medium text-neutral-500">
+                Siap diunggah ({picked.length} file) — belum tersimpan sebelum klik Simpan.
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {picked.map((p) => (
+                  <li key={p.preview} className="relative h-14 w-14 overflow-hidden rounded-lg border border-neutral-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.preview} alt={p.name} className="h-full w-full object-cover" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

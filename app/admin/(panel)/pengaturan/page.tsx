@@ -250,13 +250,9 @@ export default async function AdminPengaturanPage({ searchParams }: Props) {
           <li className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="flex items-center gap-2 text-neutral-700">
               <AdminIcon name="image" className="h-4 w-4 text-neutral-400" />
-              Upload foto produk (Vercel Blob)
+              Upload foto produk &amp; logo (database)
             </span>
-            {process.env.BLOB_READ_WRITE_TOKEN ? (
-              <Badge variant="success">Aktif</Badge>
-            ) : (
-              <Badge variant="warning">Fallback URL</Badge>
-            )}
+            <Badge variant="success">Aktif</Badge>
           </li>
           <li className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="flex items-center gap-2 text-neutral-700">

@@ -3,10 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { put } from "@vercel/blob";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { normalizeImageUrl, slugify } from "@/lib/format";
+import {
+  MAX_IMAGE_SOURCE_BYTES,
+  MediaUploadError,
+  deleteMediaIfUnused,
+  saveImageToDb,
+} from "@/lib/media";
 import {
   DEFAULT_SETTINGS,
   parseStoreSettings,
@@ -20,10 +25,16 @@ import { parseBottomNav, parseNavLinks } from "@/lib/nav";
 import { normalizeMapsEmbed, normalizeMapsLink } from "@/lib/maps";
 import {
   ADMIN_COOKIE_NAME,
-  checkLoginRateLimit,
+  authenticateAdmin,
+  checkLoginGate,
+  clearLoginFailures,
   createSessionToken,
+  ensureBootstrapAdmin,
+  getClientIp,
+  hashIp,
   isAdmin,
-  verifyAdminPassword,
+  logAdminLogin,
+  recordLoginFailure,
 } from "@/lib/admin/auth";
 
 // ─── Auth ───────────────────────────────────────────────────────────────────
@@ -36,28 +47,71 @@ export async function loginAction(
   _prev: LoginState | undefined,
   formData: FormData,
 ): Promise<LoginState> {
-  if (!(await checkLoginRateLimit())) {
-    return { error: "Terlalu banyak percobaan — tunggu 15 menit." };
-  }
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!password) return { error: "Masukkan password admin." };
+  if (!username || !password) return { error: "Masukkan username dan password admin." };
 
-  let ok = false;
+  const ipHash = hashIp(await getClientIp());
+
+  // Cek blokir per akun & per IP sebelum memeriksa kredensial.
+  const gate = await checkLoginGate(username, ipHash);
+  if (gate.blocked) {
+    await logAdminLogin({ username, ipHash, result: "LOCKED" });
+    return {
+      error: `Terlalu banyak percobaan. Coba lagi dalam ${gate.retryMinutes} menit.`,
+    };
+  }
+
+  // Akun OWNER pertama dibuat dari env saat tabel AdminUser masih kosong.
   try {
-    ok = verifyAdminPassword(password);
+    await ensureBootstrapAdmin();
   } catch {
     return { error: "ADMIN_PASSWORD / ADMIN_SESSION_SECRET belum diisi di .env." };
   }
-  if (!ok) return { error: "Password salah." };
 
-  const { token, maxAge } = createSessionToken();
+  let admin = null;
+  try {
+    admin = await authenticateAdmin(username, password);
+  } catch {
+    return { error: "Gagal memeriksa kredensial — coba lagi." };
+  }
+
+  if (!admin) {
+    const fail = await recordLoginFailure(username, ipHash);
+    await logAdminLogin({ username, ipHash, result: fail.blocked ? "LOCKED" : "FAILED" });
+    if (fail.blocked) {
+      return {
+        error: `Terlalu banyak percobaan. Coba lagi dalam ${fail.retryMinutes} menit.`,
+      };
+    }
+    // Pesan generik — jangan membocorkan apakah username terdaftar.
+    return { error: "Username atau password salah." };
+  }
+
+  await clearLoginFailures(username, ipHash);
+  try {
+    await prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { lastLoginAt: new Date() },
+    });
+  } catch {
+    // metadata login tidak boleh menggagalkan sesi
+  }
+  await logAdminLogin({ username, ipHash, result: "SUCCESS", userId: admin.id });
+
+  let session: { token: string; maxAge: number };
+  try {
+    session = createSessionToken(admin.id, admin.sessionVersion);
+  } catch {
+    return { error: "ADMIN_SESSION_SECRET belum diisi di .env." };
+  }
   const store = await cookies();
-  store.set(ADMIN_COOKIE_NAME, token, {
+  store.set(ADMIN_COOKIE_NAME, session.token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge,
+    maxAge: session.maxAge,
   });
   redirect("/admin");
 }
@@ -269,7 +323,7 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     });
   }
 
-  // ── Foto: daftar URL dari form (URL GitHub /blob/ dinormalkan ke raw) + file upload (Vercel Blob)
+  // ── Foto: daftar URL dari form (URL GitHub /blob/ dinormalkan ke raw) + file upload (database)
   const urls = formData
     .getAll("imageUrl")
     .map((v) => normalizeImageUrl(String(v)))
@@ -279,35 +333,35 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     .filter((f): f is File => f instanceof File && f.size > 0);
   const uploadedUrls: string[] = [];
   if (files.length > 0) {
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) redirect(`/admin/produk/${id}?galat=blob`);
     if (files.length > 6) redirect(`/admin/produk/${id}?galat=foto-banyak`);
-    if (files.some((f) => f.size > 5 * 1024 * 1024 || !f.type.startsWith("image/"))) {
+    if (files.some((f) => f.size > MAX_IMAGE_SOURCE_BYTES || !f.type.startsWith("image/"))) {
       redirect(`/admin/produk/${id}?galat=foto`);
     }
     try {
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        const blob = await put(`produk/${id}/${Date.now()}-${i}.${ext}`, f, {
-          access: "public",
-          token,
-          addRandomSuffix: true,
-        });
-        uploadedUrls.push(blob.url);
-      }
-    } catch {
-      redirect(`/admin/produk/${id}?galat=upload`);
+      for (const f of files) uploadedUrls.push(await saveImageToDb(f));
+    } catch (err) {
+      const code = err instanceof MediaUploadError && err.code === "foto" ? "foto" : "upload";
+      redirect(`/admin/produk/${id}?galat=${code}`);
     }
   }
 
   const allUrls = [...urls, ...uploadedUrls].slice(0, 12);
+  const kept = new Set(allUrls);
+  const oldImages = await prisma.productImage.findMany({
+    where: { productId: id, variantId: null },
+    select: { url: true },
+  });
   await prisma.productImage.deleteMany({ where: { productId: id, variantId: null } });
   if (allUrls.length > 0) {
     await prisma.productImage.createMany({
       data: allUrls.map((url, i) => ({ productId: id, variantId: null, url, position: i })),
     });
   }
+  // Bersihkan media lama / unggahan yang terpotong batas 12 foto bila tak terpakai lagi.
+  await deleteMediaIfUnused([
+    ...oldImages.map((i) => i.url).filter((u) => !kept.has(u)),
+    ...uploadedUrls.filter((u) => !kept.has(u)),
+  ]);
 
   revalidatePath("/admin/produk");
   revalidatePath(`/admin/produk/${id}`);
@@ -446,7 +500,7 @@ export async function createProductAction(formData: FormData): Promise<void> {
     });
   }
 
-  // ── Foto: daftar URL (URL GitHub /blob/ dinormalkan ke raw) + file upload (Vercel Blob)
+  // ── Foto: daftar URL (URL GitHub /blob/ dinormalkan ke raw) + file upload (database)
   const urls = formData
     .getAll("imageUrl")
     .map((v) => normalizeImageUrl(String(v)))
@@ -456,34 +510,26 @@ export async function createProductAction(formData: FormData): Promise<void> {
     .filter((f): f is File => f instanceof File && f.size > 0);
   const uploadedUrls: string[] = [];
   if (files.length > 0) {
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) redirect(`/admin/produk/${createdId}?galat=blob`);
     if (files.length > 6) redirect(`/admin/produk/${createdId}?galat=foto-banyak`);
-    if (files.some((f) => f.size > 5 * 1024 * 1024 || !f.type.startsWith("image/"))) {
+    if (files.some((f) => f.size > MAX_IMAGE_SOURCE_BYTES || !f.type.startsWith("image/"))) {
       redirect(`/admin/produk/${createdId}?galat=foto`);
     }
     try {
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        const blob = await put(`produk/${createdId}/${Date.now()}-${i}.${ext}`, f, {
-          access: "public",
-          token,
-          addRandomSuffix: true,
-        });
-        uploadedUrls.push(blob.url);
-      }
-    } catch {
-      redirect(`/admin/produk/${createdId}?galat=upload`);
+      for (const f of files) uploadedUrls.push(await saveImageToDb(f));
+    } catch (err) {
+      const code = err instanceof MediaUploadError && err.code === "foto" ? "foto" : "upload";
+      redirect(`/admin/produk/${createdId}?galat=${code}`);
     }
   }
 
   const allUrls = [...urls, ...uploadedUrls].slice(0, 12);
+  const kept = new Set(allUrls);
   if (allUrls.length > 0) {
     await prisma.productImage.createMany({
       data: allUrls.map((url, i) => ({ productId: createdId, variantId: null, url, position: i })),
     });
   }
+  await deleteMediaIfUnused(uploadedUrls.filter((u) => !kept.has(u)));
 
   revalidatePath("/admin/produk");
   revalidatePath("/");
@@ -826,7 +872,8 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
   const current = parseStoreProfile(
     (await prisma.siteSetting.findUnique({ where: { key: "profil" } }))?.value,
   );
-  // Logo: file upload (Vercel Blob) menang atas URL; kosong = pertahankan logo sekarang.
+  // Logo: file upload (database) menang atas URL; kosong = pertahankan logo sekarang.
+  const previousLogoUrl = current.logoUrl;
   const rawLogoUrl = String(formData.get("logoUrl") ?? "").trim();
   let logoUrl = usableLogoUrl(rawLogoUrl) || current.logoUrl;
   const logoFile = formData.get("logoFile");
@@ -834,17 +881,8 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
     if (logoFile.size > 2 * 1024 * 1024 || !logoFile.type.startsWith("image/")) {
       redirect("/admin/toko?galat=logo");
     }
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) redirect("/admin/toko?galat=blob");
     try {
-      const ext =
-        (logoFile.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-      const blob = await put(`toko/logo-${Date.now()}.${ext}`, logoFile, {
-        access: "public",
-        token,
-        addRandomSuffix: true,
-      });
-      logoUrl = blob.url;
+      logoUrl = await saveImageToDb(logoFile);
     } catch {
       redirect("/admin/toko?galat=upload");
     }
@@ -903,6 +941,9 @@ export async function saveProfileAction(formData: FormData): Promise<void> {
     create: { key: "profil", value: profile as unknown as Prisma.InputJsonValue },
     update: { value: profile as unknown as Prisma.InputJsonValue },
   });
+  if (previousLogoUrl && previousLogoUrl !== logoUrl) {
+    await deleteMediaIfUnused([previousLogoUrl]);
+  }
   revalidatePath("/admin/toko");
   revalidatePath("/");
   revalidatePath("/admin/pengiriman");

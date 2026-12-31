@@ -34,7 +34,7 @@ export default async function AdminLoginPage() {
         </div>
         <LoginForm />
         <p className="mt-4 border-t border-neutral-100 pt-3 text-center text-[11px] text-neutral-400">
-          Khusus pengelola toko. Sesi berlaku 7 hari.
+          Khusus pengelola toko. Sesi berlaku 24 jam sejak aktivitas terakhir.
         </p>
       </div>
     </div>

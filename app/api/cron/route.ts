@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { cleanupAuthSecurityRows } from "@/lib/admin/auth";
 
 /**
  * GET /api/cron — dipicu Vercel Cron (lihat vercel.json, tiap jam).
@@ -39,6 +40,13 @@ export async function GET(req: Request) {
   });
   for (const o of claimElapsed) {
     await prisma.order.update({ where: { id: o.id }, data: { status: "COMPLETED", completedAt: now } });
+  }
+
+  // Bersihkan baris rate limit & log login lama (tidak wajib berhasil).
+  try {
+    await cleanupAuthSecurityRows();
+  } catch {
+    // abaikan
   }
 
   return NextResponse.json({
