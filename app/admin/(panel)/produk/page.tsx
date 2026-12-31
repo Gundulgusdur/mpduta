@@ -132,6 +132,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
     unitLabel: string | null;
     category: { name: string } | null;
     images: { url: string }[];
+    _count: { images: number };
   }[] = [];
   let categories: { id: string; name: string }[] = [];
   let counts = { semua: 0, aktif: 0, nonaktif: 0, belum: 0 };
@@ -159,6 +160,7 @@ export default async function AdminProdukPage({ searchParams }: Props) {
           unitLabel: true,
           category: { select: { name: true } },
           images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+          _count: { select: { images: true } },
         },
       }),
       prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -296,11 +298,12 @@ export default async function AdminProdukPage({ searchParams }: Props) {
             />
           ) : (
             <AdminTableShell>
-              <AdminTable minWidth={860}>
+              <AdminTable minWidth={920}>
                 <AdminTableHead>
                   <AdminTh className="w-9" />
                   <AdminTh>Produk</AdminTh>
                   <AdminTh>Kategori</AdminTh>
+                  <AdminTh className="text-center">Foto</AdminTh>
                   <AdminTh align="right">Harga</AdminTh>
                   <AdminTh align="right">Stok</AdminTh>
                   <AdminTh>Status</AdminTh>
@@ -364,6 +367,13 @@ export default async function AdminProdukPage({ searchParams }: Props) {
                         </AdminTd>
                         <AdminTd className="text-xs text-neutral-500">
                           {p.category?.name ?? "—"}
+                        </AdminTd>
+                        <AdminTd align="center">
+                          {p._count.images > 0 ? (
+                            <Badge variant="success">{p._count.images} foto</Badge>
+                          ) : (
+                            <Badge variant="muted">Belum</Badge>
+                          )}
                         </AdminTd>
                         <AdminTd className="text-right">
                           <span

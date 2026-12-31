@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatIDR, normalizePhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PhotoPlaceholder } from "@/components/product/photo-placeholder";
 import {
   cartSubtotal,
   removeFromCart,
@@ -206,7 +207,7 @@ export function CheckoutForm({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      "Foto"
+                      <PhotoPlaceholder label="" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">

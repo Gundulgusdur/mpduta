@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { BuyBox, type BuyBoxData } from "@/components/product/buy-box";
+import { PhotoPlaceholder } from "@/components/product/photo-placeholder";
 import { formatIDR } from "@/lib/format";
 import { getStoreProfile } from "@/lib/admin/settings";
 
@@ -137,9 +138,7 @@ export default async function ProdukPage({ params }: Props) {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-                Foto produk belum tersedia
-              </div>
+              <PhotoPlaceholder label="Foto produk belum tersedia" />
             )}
             {product.isPreOrder && product.leadTimeDays ? (
               <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold text-shopee shadow-sm backdrop-blur">

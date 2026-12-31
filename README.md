@@ -80,6 +80,19 @@ variant_price_override, tier_min_qty, tier_price_per_unit, image_url
 - **Duplikat produk** — tombol di daftar produk & halaman edit: menyalin produk +
   varian + tier + foto; salinan lahir tersembunyi dari toko sampai dilengkapi.
 
+## Foto Produk (alur studio)
+
+- **Gaya**: foto studio **latar putih, rasio 1:1**, pencahayaan merata — semua
+  produk seragam; kartu & galeri memakai `aspect-square` sehingga tanpa crop aneh.
+- **Penamaan file** ramah SEO: `cup-240ml-putih-sablon.webp` (bukan `IMG_1234.jpg`);
+  varian warna berbeda = foto per varian.
+- **Upload**: /admin/produk/[id] → *Upload foto* (maks. 6 file @5 MB, otomatis
+  dikompres WebP ≤1600 px ke tabel `Media`). Kolom **Foto** di daftar produk
+  menampilkan badge jumlah foto / `Belum` sebagai checklist mana yang belum difoto.
+- **Placeholder**: produk tanpa foto menampilkan `PhotoPlaceholder`
+  (`components/product/photo-placeholder.tsx`) bergaya studio di kartu, PDP,
+  keranjang, dan checkout — bukan gambar acak.
+
 ## Panel Admin — Primitif Bersama
 
 Standarisasi ala WooCommerce: seluruh halaman `/admin` memakai primitif di

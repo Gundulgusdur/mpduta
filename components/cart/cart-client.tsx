@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatIDR } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PhotoPlaceholder } from "@/components/product/photo-placeholder";
 import {
   cartCount,
   cartSubtotal,
@@ -142,7 +143,7 @@ export function CartClient() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        "Foto"
+                        <PhotoPlaceholder label="" />
                       )}
                     </Link>
                     <div className="min-w-0">
@@ -219,7 +220,7 @@ export function CartClient() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        "Foto"
+                        <PhotoPlaceholder label="" />
                       )}
                     </Link>
                     <div className="min-w-0 flex-1">

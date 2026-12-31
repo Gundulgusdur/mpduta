@@ -3,6 +3,7 @@ import { formatIDR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CartItem } from "@/lib/cart";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { PhotoPlaceholder } from "@/components/product/photo-placeholder";
 
 export interface ProductCardData {
   slug: string;
@@ -53,9 +54,7 @@ export function ProductCard({ product: p, className }: Props) {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-shopee-soft to-neutral-100 text-xs text-neutral-400">
-            Foto produk
-          </div>
+          <PhotoPlaceholder />
         )}
 
         {p.isPreOrder && p.leadTimeDays ? (

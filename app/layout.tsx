@@ -13,14 +13,31 @@ const geistMono = Geist_Mono({
 });
 
 const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME ?? "Duta Sablon Cup";
+const STORE_DESCRIPTION =
+  "Duta Sablon Cup — toko sablon cup plastik & packaging custom: tier harga per kuantitas, pre-order, dan checkout langsung — desain disepakati via WhatsApp.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"),
   title: {
     default: STORE_NAME,
     template: `%s — ${STORE_NAME}`,
   },
-  description:
-    "Duta Sablon Cup — toko sablon cup plastik & packaging custom: tier harga per kuantitas, pre-order, dan checkout langsung — desain disepakati via WhatsApp.",
+  description: STORE_DESCRIPTION,
+  // Share ke WhatsApp/IG/Kopdar — gambar memakai logo sampai foto hero tersedia.
+  openGraph: {
+    type: "website",
+    siteName: STORE_NAME,
+    title: { default: STORE_NAME, template: `%s — ${STORE_NAME}` },
+    description: STORE_DESCRIPTION,
+    images: [{ url: "/logo.png", width: 512, height: 512, alt: STORE_NAME }],
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary",
+    title: { default: STORE_NAME, template: `%s — ${STORE_NAME}` },
+    description: STORE_DESCRIPTION,
+    images: ["/logo.png"],
+  },
 };
 
 /**
